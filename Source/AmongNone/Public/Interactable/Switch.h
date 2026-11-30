@@ -7,6 +7,8 @@
 #include "GameFramework/Actor.h"
 #include "Switch.generated.h"
 
+class UMaterialInterface;
+
 UCLASS()
 class AMONGNONE_API ASwitch : public AActor, public IInteractable
 {
@@ -30,6 +32,22 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Switch")
 	bool bIsActive = false;
+	
+	// Keeps the editor preview showing the current on/off material
+	virtual void OnConstruction(const FTransform& Transform) override;
+
+	// Swaps the emissive slot to the on or off material
+	void UpdateVisual();
+
+	// Which material slot (Element N on the mesh) holds the emissive part
+	UPROPERTY(EditAnywhere, Category = "Switch Visuals", meta = (ClampMin = "0"))
+	int32 EmissiveSlotIndex = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Switch Visuals")
+	TObjectPtr<UMaterialInterface> OnMaterial;
+
+	UPROPERTY(EditAnywhere, Category = "Switch Visuals")
+	TObjectPtr<UMaterialInterface> OffMaterial;
 
 public:
 	// Called every frame

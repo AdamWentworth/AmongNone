@@ -49,6 +49,7 @@ void AReactor::StartCountdown()
 	}
 
 	bCountdownStarted = true;
+	UpdateVisual();
 	GetWorldTimerManager().SetTimer(SelfDestructTimer, this, &AReactor::OnSelfDestruct, SelfDestructDuration, false);
 	
 	if (HeatZone)
@@ -109,6 +110,24 @@ void AReactor::BeginPlay()
 	if (!EscapePod)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("%s has no EscapePod assigned, the player can never win"), *GetName());
+	}
+}
+
+void AReactor::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	
+	UpdateVisual();
+}
+
+void AReactor::UpdateVisual()
+{
+	UMaterialInterface* Material = bCountdownStarted ? OnMaterial : OffMaterial;
+
+	// Leave the mesh's own material alone if none is assigned or the slot does not exist
+	if (Material && BaseMesh && EmissiveSlotIndex < BaseMesh->GetNumMaterials())
+	{
+		BaseMesh->SetMaterial(EmissiveSlotIndex, Material);
 	}
 }
 

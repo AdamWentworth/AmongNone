@@ -4,6 +4,7 @@
 #include "Interactable/Switch.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Materials/MaterialInterface.h"
 
 
 // Sets default values
@@ -19,6 +20,7 @@ ASwitch::ASwitch()
 void ASwitch::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 {
 	bIsActive = !bIsActive;
+	UpdateVisual();
 
 	if (GEngine)
 	{
@@ -32,6 +34,24 @@ void ASwitch::BeginPlay()
 {
 	Super::BeginPlay();
 	
+}
+
+void ASwitch::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	
+	UpdateVisual();
+}
+
+void ASwitch::UpdateVisual()
+{
+	UMaterialInterface* Material = bIsActive ? OnMaterial : OffMaterial;
+
+	// Leave the mesh's own material alone if none is assigned or the slot does not exist
+	if (Material && BaseMesh && EmissiveSlotIndex < BaseMesh->GetNumMaterials())
+	{
+		BaseMesh->SetMaterial(EmissiveSlotIndex, Material);
+	}
 }
 
 // Called every frame

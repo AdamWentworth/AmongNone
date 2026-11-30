@@ -10,6 +10,7 @@
 class AEscapePod;
 class UStaticMeshComponent;
 class AHeatZone;
+class UMaterialInterface;
 
 UCLASS()
 class AMONGNONE_API AReactor : public AActor, public IInteractable
@@ -33,8 +34,14 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 	
+	// Keeps the editor preview showing the off material
+	virtual void OnConstruction(const FTransform& Transform) override;
+	
 	// Called when the countdown hits zero: win if the pod is ready, otherwise lose
 	void OnSelfDestruct();
+	
+	// Swaps the emissive slot to the on or off material
+	void UpdateVisual();
 
 	// Hook these up in the Blueprint to show a win/lose screen
 	UFUNCTION(BlueprintImplementableEvent, Category = "Self Destruct")
@@ -45,6 +52,18 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> BaseMesh;
+	
+	// Which material slot (Element N on the mesh) holds the emissive part
+	UPROPERTY(EditAnywhere, Category = "Reactor Visuals", meta = (ClampMin = "0"))
+	int32 EmissiveSlotIndex = 2;
+
+	// Shown once the countdown has started
+	UPROPERTY(EditAnywhere, Category = "Reactor Visuals")
+	TObjectPtr<UMaterialInterface> OnMaterial;
+
+	// Shown before the countdown starts
+	UPROPERTY(EditAnywhere, Category = "Reactor Visuals")
+	TObjectPtr<UMaterialInterface> OffMaterial;
 
 	// Seconds from the start of the countdown until the station blows up
 	UPROPERTY(EditAnywhere, Category = "Self Destruct", meta = (ClampMin = "1"))
