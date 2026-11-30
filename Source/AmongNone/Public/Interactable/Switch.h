@@ -17,10 +17,19 @@ public:
 	ASwitch();
 	
 	virtual void Interact(AActor* Interactor, UPrimitiveComponent* HitComponent) override;
+	
+	UFUNCTION(BlueprintPure, Category = "Switch")
+	bool IsActive() const { return bIsActive; }
 
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> BaseMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Switch")
+	bool bIsActive = false;
 
 public:
 	// Called every frame

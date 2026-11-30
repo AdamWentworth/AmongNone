@@ -3,16 +3,91 @@
 
 #include "Interactable/Reactor.h"
 
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Interactable/EscapePod.h"
+#include "TimerManager.h"
 
 // Sets default values
 AReactor::AReactor()
 {
 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
+	
+	BaseMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BaseMesh"));
+	RootComponent = BaseMesh;
 }
 
 void AReactor::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 {
+	if (bGameOver)
+	{
+		return;
+	}
+
+	if (!bCountdownStarted)
+	{
+		StartCountdown();
+		return;
+	}
+
+	if (GEngine)
+	{
+		const int32 TotalSeconds = FMath::CeilToInt(GetTimeRemaining());
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red,
+			FString::Printf(TEXT("Self-destruct in %d:%02d"), TotalSeconds / 60, TotalSeconds % 60));
+	}
+}
+
+void AReactor::StartCountdown()
+{
+	if (bCountdownStarted || bGameOver)
+	{
+		return;
+	}
+
+	bCountdownStarted = true;
+	GetWorldTimerManager().SetTimer(SelfDestructTimer, this, &AReactor::OnSelfDestruct, SelfDestructDuration, false);
+
+	if (GEngine)
+	{
+		const int32 TotalSeconds = FMath::CeilToInt(SelfDestructDuration);
+		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red,
+			FString::Printf(TEXT("Reactor overloading! Self-destruct in %d:%02d"), TotalSeconds / 60, TotalSeconds % 60));
+	}
+}
+
+float AReactor::GetTimeRemaining() const
+{
+	if (!bCountdownStarted || bGameOver)
+	{
+		return 0.0f;
+	}
+
+	return FMath::Max(0.0f, GetWorldTimerManager().GetTimerRemaining(SelfDestructTimer));
+}
+
+void AReactor::OnSelfDestruct()
+{
+	bGameOver = true;
+
+	if (EscapePod && EscapePod->IsReady())
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 10.0f, FColor::Green, TEXT("You escaped!"));
+		}
+		OnPlayerWon();
+	}
+	else
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 10.0f, FColor::Red, TEXT("The station was destroyed..."));
+		}
+		OnPlayerLost();
+	}
 }
 
 // Called when the game starts or when spawned
@@ -20,6 +95,10 @@ void AReactor::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	if (!EscapePod)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s has no EscapePod assigned, the player can never win"), *GetName());
+	}
 }
 
 // Called every frame
