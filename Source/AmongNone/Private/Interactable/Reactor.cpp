@@ -7,6 +7,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Interactable/EscapePod.h"
+#include "Environment/HeatZone.h"
 #include "TimerManager.h"
 
 // Sets default values
@@ -49,6 +50,11 @@ void AReactor::StartCountdown()
 
 	bCountdownStarted = true;
 	GetWorldTimerManager().SetTimer(SelfDestructTimer, this, &AReactor::OnSelfDestruct, SelfDestructDuration, false);
+	
+	if (HeatZone)
+	{
+		HeatZone->StartHeating();
+	}
 
 	if (GEngine)
 	{
@@ -71,6 +77,11 @@ float AReactor::GetTimeRemaining() const
 void AReactor::OnSelfDestruct()
 {
 	bGameOver = true;
+	
+	if (HeatZone)
+	{
+		HeatZone->StopHeating();
+	}
 
 	if (EscapePod && EscapePod->IsReady())
 	{

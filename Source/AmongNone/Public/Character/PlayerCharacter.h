@@ -8,6 +8,7 @@ class UCameraComponent;
 class UInputAction;
 class USpringArmComponent;
 class UInventoryComponent;
+class UHealthComponent;
 struct FInputActionValue;
 
 UCLASS()
@@ -47,6 +48,9 @@ protected:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UInventoryComponent> InventoryComponent;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UHealthComponent> HealthComponent;
 	
 	// How far in front of the eyes the interact sweep reaches
 	UPROPERTY(EditDefaultsOnly, Category = "Interaction", meta = (ClampMin = "0"))

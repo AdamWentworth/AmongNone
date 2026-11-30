@@ -9,6 +9,7 @@
 
 class AEscapePod;
 class UStaticMeshComponent;
+class AHeatZone;
 
 UCLASS()
 class AMONGNONE_API AReactor : public AActor, public IInteractable
@@ -52,6 +53,10 @@ protected:
 	// The pod that has to be ready when the timer runs out; assign it per-instance
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
 	TObjectPtr<AEscapePod> EscapePod;
+	
+	// The reactor room's heat zone; it starts heating when the countdown starts
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
+	TObjectPtr<AHeatZone> HeatZone;
 
 private:
 	FTimerHandle SelfDestructTimer;
