@@ -13,7 +13,7 @@
 AEscapePod::AEscapePod()
 {
 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 	
 	BaseMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BaseMesh"));
 	RootComponent = BaseMesh;
@@ -31,7 +31,7 @@ float AEscapePod::GetFuelProgress() const
 
 bool AEscapePod::IsFueled() const
 {
-	return FuelSwitch && FuelSwitch->IsActive();
+	return bFullyFueled;
 }
 
 void AEscapePod::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
@@ -112,6 +112,17 @@ void AEscapePod::BeginPlay()
 void AEscapePod::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			(int32)GetUniqueID(), 0.0f, FColor::Cyan,
+			FString::Printf(TEXT("Pod fuel: time=%.1f/%.0f switch=%s linkage=%s flowing=%s"),
+				FuelTime, FuelTimeRequired,
+				FuelSwitch ? (FuelSwitch->IsActive() ? TEXT("ON") : TEXT("off")) : TEXT("NULL"),
+				FuelLinkage ? (FuelLinkage->IsBroken() ? TEXT("BROKEN") : TEXT("ok")) : TEXT("NULL"),
+				IsFuelFlowing() ? TEXT("yes") : TEXT("no")));
+	}
 	
 	if (bFullyFueled)
 	{

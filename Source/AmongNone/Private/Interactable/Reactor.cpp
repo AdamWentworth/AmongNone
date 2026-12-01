@@ -128,6 +128,11 @@ void AReactor::BeginPlay()
 	{
 		UE_LOG(LogTemp, Warning, TEXT("%s has no EscapePod assigned, the player can never win"), *GetName());
 	}
+	
+	if (!FuelLinkage)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelLinkage assigned, it will never break down"), *GetName());
+	}
 }
 
 void AReactor::OnConstruction(const FTransform& Transform)
