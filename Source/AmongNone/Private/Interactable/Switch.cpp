@@ -5,6 +5,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Materials/MaterialInterface.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 
 // Sets default values
@@ -19,13 +21,20 @@ ASwitch::ASwitch()
 
 void ASwitch::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 {
-	bIsActive = !bIsActive;
-	UpdateVisual();
-
-	if (GEngine)
+	if (bTimed)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, bIsActive ? FColor::Green : FColor::Yellow,
-			bIsActive ? TEXT("Switch on") : TEXT("Switch off"));
+		// Only flip when resting; while already flipped, pressing just restarts the countdown
+		if (!GetWorldTimerManager().IsTimerActive(AutoOffTimer))
+		{
+			bRestState = bIsActive;
+			ApplyActive(!bIsActive);
+		}
+
+		GetWorldTimerManager().SetTimer(AutoOffTimer, this, &ASwitch::ReturnToRestState, AutoOffDelay, false);
+	}
+	else
+	{
+		ApplyActive(!bIsActive);
 	}
 }
 
@@ -52,6 +61,42 @@ void ASwitch::UpdateVisual()
 	{
 		BaseMesh->SetMaterial(EmissiveSlotIndex, Material);
 	}
+}
+
+void ASwitch::SetActive(bool bNewActive)
+{
+	// A change from outside becomes the new resting state, so cancel any pending return
+	GetWorldTimerManager().ClearTimer(AutoOffTimer);
+	ApplyActive(bNewActive);
+}
+
+void ASwitch::TurnOff()
+{
+	SetActive(false);
+}
+
+void ASwitch::ApplyActive(bool bNewActive)
+{
+	if (bIsActive == bNewActive)
+	{
+		return;
+	}
+
+	bIsActive = bNewActive;
+	UpdateVisual();
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, bIsActive ? FColor::Green : FColor::Yellow,
+			bIsActive ? TEXT("Switch on") : TEXT("Switch off"));
+	}
+
+	OnToggled.Broadcast(this, bIsActive);
+}
+
+void ASwitch::ReturnToRestState()
+{
+	ApplyActive(bRestState);
 }
 
 // Called every frame

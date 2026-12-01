@@ -4,7 +4,9 @@
 #include "Interactable/EscapePod.h"
 #include "Components/InventoryComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Data/ItemDataAsset.h"
 #include "Engine/Engine.h"
+#include "Interactable/FuelLinkage.h"
 #include "Interactable/Switch.h"
 
 // Sets default values
@@ -15,6 +17,16 @@ AEscapePod::AEscapePod()
 	
 	BaseMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BaseMesh"));
 	RootComponent = BaseMesh;
+}
+
+bool AEscapePod::IsFuelFlowing() const
+{
+	return FuelSwitch && FuelSwitch->IsActive() && FuelLinkage && !FuelLinkage->IsBroken();
+}
+
+float AEscapePod::GetFuelProgress() const
+{
+	return FMath::Clamp(FuelTime / FuelTimeRequired, 0.0f, 1.0f);
 }
 
 bool AEscapePod::IsFueled() const
@@ -48,24 +60,37 @@ void AEscapePod::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 		return;
 	}
 
-	const bool bFueled = IsFueled();
-
-	if (bIsRepaired && bFueled)
+	if (IsReady())
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, TEXT("Escape pod ready"));
+		return;
 	}
-	else if (!bIsRepaired && !bFueled)
+
+	TArray<FString> Status;
+
+	if (!bIsRepaired)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, TEXT("Escape pod needs repairs and fuel"));
+		Status.Add(TEXT("needs repairs"));
 	}
-	else if (!bIsRepaired)
+
+	if (!bFullyFueled)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, TEXT("Escape pod needs repairs"));
+		const int32 Percent = FMath::FloorToInt(GetFuelProgress() * 100.0f);
+
+		if (IsFuelFlowing())
+		{
+			Status.Add(FString::Printf(TEXT("fuelling (%d%%)"), Percent));
+		}
+		else
+		{
+			const bool bSwitchOn = FuelSwitch && FuelSwitch->IsActive();
+			Status.Add(FString::Printf(TEXT("fuel stalled at %d%% (%s)"), Percent,
+				bSwitchOn ? TEXT("linkage broken") : TEXT("switch off")));
+		}
 	}
-	else
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, TEXT("Escape pod needs fuel"));
-	}
+
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red,
+		FString::Printf(TEXT("Escape pod: %s"), *FString::Join(Status, TEXT(", "))));
 }
 
 // Called when the game starts or when spawned
@@ -73,11 +98,50 @@ void AEscapePod::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	if (!FuelSwitch)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelSwitch assigned, it can never be fuelled"), *GetName());
+	}
+	if (!FuelLinkage)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelLinkage assigned, it can never be fuelled"), *GetName());
+	}
 }
 
 // Called every frame
 void AEscapePod::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	
+	if (bFullyFueled)
+	{
+		SetActorTickEnabled(false);
+		return;
+	}
+
+	if (!IsFuelFlowing())
+	{
+		return;
+	}
+
+	FuelTime += DeltaTime;
+	
+	if (FuelTime >= FuelTimeRequired)
+	{
+		FuelTime = FuelTimeRequired;
+		bFullyFueled = true;
+		SetActorTickEnabled(false);
+
+		// The linkage no longer matters, so stop it from breaking any further
+		if (FuelLinkage)
+		{
+			FuelLinkage->StopBreakdowns();
+		}
+
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Green, TEXT("Escape pod fully fuelled"));
+		}
+	}
 }
 

@@ -9,6 +9,8 @@
 #include "Interactable/EscapePod.h"
 #include "Environment/HeatZone.h"
 #include "TimerManager.h"
+#include "Interactable/FuelLinkage.h"
+#include "Interactable/Switch.h"
 
 // Sets default values
 AReactor::AReactor()
@@ -56,6 +58,16 @@ void AReactor::StartCountdown()
 	{
 		HeatZone->StartHeating();
 	}
+	
+	if (FuelLinkage)
+	{
+		FuelLinkage->StartBreakdowns(SelfDestructDuration);
+	}
+	
+	if (DoorSwitch)
+	{
+		DoorSwitch->SetActive(true);
+	}
 
 	if (GEngine)
 	{
@@ -82,6 +94,11 @@ void AReactor::OnSelfDestruct()
 	if (HeatZone)
 	{
 		HeatZone->StopHeating();
+	}
+	
+	if (FuelLinkage)
+	{
+		FuelLinkage->StopBreakdowns();
 	}
 
 	if (EscapePod && EscapePod->IsReady())

@@ -7,6 +7,7 @@
 #include "GameFramework/Actor.h"
 #include "EscapePod.generated.h"
 
+class AFuelLinkage;
 class ASwitch;
 class UItemDataAsset;
 class UStaticMeshComponent;
@@ -25,9 +26,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Escape Pod")
 	bool IsRepaired() const { return bIsRepaired; }
 
-	// Fuel counts as available while the linked switch is on
+	// Fuel only flows while the fuel switch is on and the linkage is not broken
+	UFUNCTION(BlueprintPure, Category = "Escape Pod")
+	bool IsFuelFlowing() const;
+	
+	// True once fuel has flowed for FuelTimeRequired in total; stays true for good after that
 	UFUNCTION(BlueprintPure, Category = "Escape Pod")
 	bool IsFueled() const;
+	
+	// 0 to 1
+	UFUNCTION(BlueprintPure, Category = "Escape Pod")
+	float GetFuelProgress() const;
 
 	UFUNCTION(BlueprintPure, Category = "Escape Pod")
 	bool IsReady() const { return IsRepaired() && IsFueled(); }
@@ -51,8 +60,22 @@ protected:
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Escape Pod Requirements")
 	TObjectPtr<ASwitch> FuelSwitch;
 
+	// The fuel linkage; it has to be working for fuel to flow. Assign it per-instance
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Escape Pod Requirements")
+	TObjectPtr<AFuelLinkage> FuelLinkage;
+
+	// Total seconds fuel has to flow before the pod stays fuelled for good
+	UPROPERTY(EditAnywhere, Category = "Escape Pod Requirements", meta = (ClampMin = "1"))
+	float FuelTimeRequired = 60.0f;
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Escape Pod")
 	bool bIsRepaired = false;
+	
+private:
+	// Seconds of fuel flow so far; it pauses while fuel is not flowing and never resets
+	float FuelTime = 0.0f;
+
+	bool bFullyFueled = false;
 
 public:
 	// Called every frame

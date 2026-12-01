@@ -78,7 +78,7 @@ protected:
 
 	// Radius of the sphere swept along that distance
 	UPROPERTY(EditDefaultsOnly, Category = "Interaction", meta = (ClampMin = "0"))
-	float InteractRadius = 130.0f;
+	float InteractRadius = 50.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Interaction")
 	bool bDrawInteractDebug = false;

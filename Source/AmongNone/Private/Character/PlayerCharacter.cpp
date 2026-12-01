@@ -6,6 +6,7 @@
 #include "Components/HealthComponent.h"
 #include "EnhancedInputComponent.h"
 #include "Engine/World.h"
+#include "Engine/Engine.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
@@ -116,6 +117,13 @@ void APlayerCharacter::Interact()
 	{
 		DrawDebugSphere(GetWorld(), bHit ? HitResult.Location : EndLocation, InteractRadius, 12,
 			bHit ? FColor::Green : FColor::Red, false, 2.0f);
+	}
+	
+	if (bDrawInteractDebug && GEngine)
+	{
+		AActor* DebugHitActor = bHit ? HitResult.GetActor() : nullptr;
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Cyan,
+			FString::Printf(TEXT("Interact hit: %s"), DebugHitActor ? *DebugHitActor->GetName() : TEXT("nothing")));
 	}
 
 	if (!bHit) return;

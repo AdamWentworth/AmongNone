@@ -11,6 +11,8 @@ class AEscapePod;
 class UStaticMeshComponent;
 class AHeatZone;
 class UMaterialInterface;
+class AFuelLinkage;
+class ASwitch;
 
 UCLASS()
 class AMONGNONE_API AReactor : public AActor, public IInteractable
@@ -76,6 +78,14 @@ protected:
 	// The reactor room's heat zone; it starts heating when the countdown starts
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
 	TObjectPtr<AHeatZone> HeatZone;
+	
+	// The fuel linkage; it starts breaking down at random times once the countdown starts
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
+	TObjectPtr<AFuelLinkage> FuelLinkage;
+	
+	// Switched on when the countdown starts, opening whatever door it controls. Assign it per-instance.
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
+	TObjectPtr<ASwitch> DoorSwitch;
 
 private:
 	FTimerHandle SelfDestructTimer;
