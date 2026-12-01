@@ -20,6 +20,9 @@ public:
 	APlayerCharacter();
 
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	void FireCannon(const FVector& ViewLocation, const FVector& ViewDirection);
 	
 	// // Access gameplay components
 	// UFUNCTION(BlueprintPure, Category = "Components")
@@ -35,6 +38,8 @@ public:
 	// }
 
 protected:
+	virtual void UnPossessed() override;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
 
@@ -57,14 +62,47 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> LookGamepadAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> AimAction;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (ClampMin = "0"))
 	float MouseLookSensitivity = 0.69f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (ClampMin = "0"))
 	float GamepadLookRate = 90.0f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon|Aim", meta = (ClampMin = "0", ClampMax = "1"))
+	float AimMovementMultiplier = 0.45f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon|Aim", meta = (ClampMin = "0", ClampMax = "1"))
+	float AimLookMultiplier = 0.60f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon|Aim", meta = (ClampMin = "0.1", ClampMax = "1"))
+	float AimCameraDistanceMultiplier = 0.70f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon|Aim", meta = (ClampMin = "5", ClampMax = "170", Units = "deg"))
+	float AimFieldOfView = 65.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon", meta = (ClampMin = "1", Units = "cm"))
+	float CannonRange = 12000.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon", meta = (ClampMin = "0"))
+	float CannonDamage = 20.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon", meta = (ClampMin = "0", Units = "s"))
+	float CannonShotInterval = 0.16f;
+
 private:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void LookGamepad(const FInputActionValue& Value);
+	void StartAiming();
+	void StopAiming();
+
+	bool bIsAiming = false;
+	float AimBlend = 0.0f;
+	float NormalWalkSpeed = 0.0f;
+	float NormalCameraDistance = 0.0f;
+	float NormalFieldOfView = 0.0f;
+	double NextCannonShotTime = 0.0;
 };
