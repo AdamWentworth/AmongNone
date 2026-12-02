@@ -42,6 +42,13 @@ APlayerCharacter::APlayerCharacter()
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
 }
 
+void APlayerCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	NormalWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
+}
+
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -51,6 +58,8 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		if (MoveAction)
 		{
 			Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Move);
+			Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopMoving);
+			Input->BindAction(MoveAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopMoving);
 		}
 		if (LookAction)
 		{
@@ -70,6 +79,12 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			Input->BindAction(AimAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopAiming);
 			Input->BindAction(AimAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopAiming);
 		}
+		if (SprintAction)
+		{
+			Input->BindAction(SprintAction, ETriggerEvent::Started, this, &APlayerCharacter::StartSprinting);
+			Input->BindAction(SprintAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopSprinting);
+			Input->BindAction(SprintAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopSprinting);
+		}
 	}
 }
 
@@ -86,9 +101,7 @@ void APlayerCharacter::StartAiming()
 		NormalFieldOfView = FollowCamera->FieldOfView;
 	}
 	bIsAiming = true;
-	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	NormalWalkSpeed = Movement->MaxWalkSpeed;
-	Movement->MaxWalkSpeed = NormalWalkSpeed * AimMovementMultiplier;
+	UpdateMovementSpeed();
 }
 
 void APlayerCharacter::StopAiming()
@@ -96,12 +109,14 @@ void APlayerCharacter::StopAiming()
 	if (bIsAiming)
 	{
 		bIsAiming = false;
-		GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
+		UpdateMovementSpeed();
 	}
 }
 
 void APlayerCharacter::UnPossessed()
 {
+	StopMoving();
+	StopSprinting();
 	StopAiming();
 	Super::UnPossessed();
 }
@@ -131,9 +146,40 @@ void APlayerCharacter::Move(const FInputActionValue& Value)
 	}
 
 	const FVector2D Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1.0f);
+	const bool bForward = Axis.Y > KINDA_SMALL_NUMBER && Axis.Y >= FMath::Abs(Axis.X);
+	if (bMovingForward != bForward)
+	{
+		bMovingForward = bForward;
+		UpdateMovementSpeed();
+	}
 	const FRotator ViewYaw(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
 	AddMovementInput(ViewYaw.Vector(), Axis.Y);
 	AddMovementInput(FRotationMatrix(ViewYaw).GetUnitAxis(EAxis::Y), Axis.X);
+}
+
+void APlayerCharacter::StopMoving()
+{
+	bMovingForward = false;
+	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::StartSprinting()
+{
+	bWantsToSprint = true;
+	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::StopSprinting()
+{
+	bWantsToSprint = false;
+	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::UpdateMovementSpeed()
+{
+	const float Multiplier = bIsAiming ? AimMovementMultiplier
+		: (bWantsToSprint && bMovingForward ? SprintSpeedMultiplier : 1.0f);
+	GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed * Multiplier;
 }
 
 void APlayerCharacter::Look(const FInputActionValue& Value)
