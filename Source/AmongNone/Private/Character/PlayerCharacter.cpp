@@ -221,14 +221,36 @@ void APlayerCharacter::Interact()
 	FCollisionQueryParams TraceParams;
 	TraceParams.AddIgnoredActor(this);
 
-	const bool bHit = GetWorld()->SweepSingleByChannel(
-		HitResult,
-		StartLocation,
-		EndLocation,
-		FQuat::Identity,
-		ECC_Visibility,
-		FCollisionShape::MakeSphere(InteractRadius),
-		TraceParams);
+	static const FName IgnoreInteractTag(TEXT("IgnoreInteract"));
+	constexpr int32 MaxInteractSweeps = 5;
+	
+	bool bHit = false;
+	for (int32 Attempt = 0; Attempt < MaxInteractSweeps; ++Attempt)
+	{
+		bHit = GetWorld()->SweepSingleByChannel(
+			HitResult,
+			StartLocation,
+			EndLocation,
+			FQuat::Identity,
+			ECC_Visibility,
+			FCollisionShape::MakeSphere(InteractRadius),
+			TraceParams);
+
+		AActor* SweepActor = bHit ? HitResult.GetActor() : nullptr;
+		if (!SweepActor || !SweepActor->ActorHasTag(IgnoreInteractTag))
+		{
+			break;
+		}
+
+		// Skip this actor and sweep again from the same start
+		TraceParams.AddIgnoredActor(SweepActor);
+	}
+
+	// If we ran out of attempts while still hitting a tagged actor, treat it as a miss
+	if (bHit && HitResult.GetActor() && HitResult.GetActor()->ActorHasTag(IgnoreInteractTag))
+	{
+		bHit = false;
+	}
 
 	if (bDrawInteractDebug)
 	{
