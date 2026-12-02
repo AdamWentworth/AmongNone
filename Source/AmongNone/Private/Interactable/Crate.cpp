@@ -31,14 +31,34 @@ void ACrate::Open()
 
 void ACrate::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 {
+	if (bOpened)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 1.0f, FColor::Yellow, TEXT("Crate is empty"));
+		}
+		return;
+	}
+
+	UInventoryComponent* PlayerInv = Interactor ? Interactor->FindComponentByClass<UInventoryComponent>() : nullptr;
+
+	// Don't use the crate up if the player can't take what is inside
+	if (PotionItem && (!PlayerInv || !PlayerInv->AddItem(PotionItem)))
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 1.0f, FColor::Red, TEXT("Can't carry any more"));
+		}
+		return;
+	}
+
+	bOpened = true;
 	Open();
-	
-	
-	if (UInventoryComponent* PlayerInv = Interactor->FindComponentByClass<UInventoryComponent>())
+
+	if (PotionItem)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Add potion from crate"));
-		PlayerInv->AddItem(PotionItem);
-		
+
 		if (GEngine)
 		{
 			GEngine->AddOnScreenDebugMessage(-1, 1.0f, FColor::Green, TEXT("Got Potion"));
