@@ -2,17 +2,19 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/InventoryComponent.h"
 #include "Components/HealthComponent.h"
+#include "Components/InventoryComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "DrawDebugHelpers.h"
 #include "EnhancedInputComponent.h"
-#include "Engine/World.h"
 #include "Engine/Engine.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
-#include "DrawDebugHelpers.h"
 #include "Interactable/Interactable.h"
-
+#include "Kismet/GameplayStatics.h"
+#include "Weapon/CannonShotEffect.h"
 
 APlayerCharacter::APlayerCharacter()
 {
@@ -29,12 +31,13 @@ APlayerCharacter::APlayerCharacter()
 	CameraBoom->SetupAttachment(GetRootComponent());
 	CameraBoom->TargetArmLength = 300.0f;
 	CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, 65.0f));
+	CameraBoom->SocketOffset = FVector(0.0f, 72.0f, 0.0f);
 	CameraBoom->bUsePawnControlRotation = true;
 
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
-	
+
 	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
 }
@@ -61,7 +64,63 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		{
 			Input->BindAction(InteractAction, ETriggerEvent::Completed, this, &APlayerCharacter::Interact);
 		}
+		if (AimAction)
+		{
+			Input->BindAction(AimAction, ETriggerEvent::Started, this, &APlayerCharacter::StartAiming);
+			Input->BindAction(AimAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopAiming);
+			Input->BindAction(AimAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopAiming);
+		}
 	}
+}
+
+void APlayerCharacter::StartAiming()
+{
+	if (bIsAiming)
+	{
+		return;
+	}
+
+	if (AimBlend == 0.0f)
+	{
+		NormalCameraDistance = CameraBoom->TargetArmLength;
+		NormalFieldOfView = FollowCamera->FieldOfView;
+	}
+	bIsAiming = true;
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	NormalWalkSpeed = Movement->MaxWalkSpeed;
+	Movement->MaxWalkSpeed = NormalWalkSpeed * AimMovementMultiplier;
+}
+
+void APlayerCharacter::StopAiming()
+{
+	if (bIsAiming)
+	{
+		bIsAiming = false;
+		GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
+	}
+}
+
+void APlayerCharacter::UnPossessed()
+{
+	StopAiming();
+	Super::UnPossessed();
+}
+
+void APlayerCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const float TargetBlend = bIsAiming ? 1.0f : 0.0f;
+	if (AimBlend == TargetBlend)
+	{
+		return;
+	}
+
+	constexpr float AimTransitionSeconds = 0.18f;
+	AimBlend = FMath::FInterpConstantTo(AimBlend, TargetBlend, DeltaSeconds, 1.0f / AimTransitionSeconds);
+	const float CameraBlend = FMath::SmoothStep(0.0f, 1.0f, AimBlend);
+	CameraBoom->TargetArmLength = NormalCameraDistance * FMath::Lerp(1.0f, AimCameraDistanceMultiplier, CameraBlend);
+	FollowCamera->SetFieldOfView(FMath::Lerp(NormalFieldOfView, FMath::Min(NormalFieldOfView, AimFieldOfView), CameraBlend));
 }
 
 void APlayerCharacter::Move(const FInputActionValue& Value)
@@ -80,16 +139,74 @@ void APlayerCharacter::Move(const FInputActionValue& Value)
 void APlayerCharacter::Look(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	AddControllerYawInput(Axis.X * MouseLookSensitivity);
-	AddControllerPitchInput(Axis.Y * MouseLookSensitivity);
+	const float Scale = MouseLookSensitivity * FMath::Lerp(1.0f, AimLookMultiplier, AimBlend);
+	AddControllerYawInput(Axis.X * Scale);
+	AddControllerPitchInput(Axis.Y * Scale);
 }
 
 void APlayerCharacter::LookGamepad(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	const float Scale = GamepadLookRate * GetWorld()->GetDeltaSeconds();
+	const float Scale = GamepadLookRate * GetWorld()->GetDeltaSeconds() * FMath::Lerp(1.0f, AimLookMultiplier, AimBlend);
 	AddControllerYawInput(Axis.X * Scale);
 	AddControllerPitchInput(-Axis.Y * Scale);
+}
+
+void APlayerCharacter::FireCannon(const FVector& ViewLocation, const FVector& ViewDirection)
+{
+	static const FName MuzzleBone(TEXT("cannon_muzzle"));
+	UWorld* World = GetWorld();
+	const double ShotTime = World->GetTimeSeconds();
+	if (ShotTime < NextCannonShotTime || !GetMesh()->DoesSocketExist(MuzzleBone))
+	{
+		return;
+	}
+	NextCannonShotTime = ShotTime + CannonShotInterval;
+
+	const FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(PlayerCannon), true, this);
+	const double CameraToPlayer = FVector::DotProduct(GetActorLocation() - ViewLocation, ViewDirection);
+	const FVector AimStart = ViewLocation + ViewDirection * FMath::Max(CameraToPlayer, 0.0);
+	const FVector AimEnd = AimStart + ViewDirection * CannonRange;
+	FHitResult AimHit;
+	World->LineTraceSingleByChannel(AimHit, AimStart, AimEnd, ECC_Visibility, TraceParams);
+	const FVector AimPoint = AimHit.bBlockingHit ? AimHit.ImpactPoint : AimEnd;
+
+	FVector Muzzle = GetMesh()->GetSocketLocation(MuzzleBone);
+	FVector ShotEnd = Muzzle;
+	FVector ShotDirection = ViewDirection;
+	FHitResult Hit;
+	// The animated barrel can reach through a wall before the player capsule reaches it.
+	if (World->LineTraceSingleByChannel(Hit, GetActorLocation(), Muzzle, ECC_Visibility, TraceParams))
+	{
+		ShotEnd = Hit.ImpactPoint;
+		Muzzle = ShotEnd + Hit.ImpactNormal * 2.0;
+	}
+	else
+	{
+		const FVector ToAim = AimPoint - Muzzle;
+		if (FVector::DotProduct(ToAim, ViewDirection) > 0.0)
+		{
+			ShotDirection = ToAim.GetSafeNormal();
+			ShotEnd = Muzzle + ShotDirection * FMath::Min(ToAim.Size() + 1.0, static_cast<double>(CannonRange));
+			if (World->LineTraceSingleByChannel(Hit, Muzzle, ShotEnd, ECC_Visibility, TraceParams))
+			{
+				ShotEnd = Hit.ImpactPoint;
+			}
+		}
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	SpawnParams.Instigator = this;
+	if (ACannonShotEffect* Effect = World->SpawnActor<ACannonShotEffect>(Muzzle, ShotDirection.Rotation(), SpawnParams))
+	{
+		Effect->PlayShot(ShotEnd, Hit.bBlockingHit ? Hit.ImpactNormal : FVector::ZeroVector);
+	}
+
+	if (HasAuthority() && Hit.bBlockingHit && Hit.GetActor())
+	{
+		UGameplayStatics::ApplyPointDamage(Hit.GetActor(), CannonDamage, ShotDirection, Hit, GetController(), this, nullptr);
+	}
 }
 
 void APlayerCharacter::Interact()
@@ -118,7 +235,7 @@ void APlayerCharacter::Interact()
 		DrawDebugSphere(GetWorld(), bHit ? HitResult.Location : EndLocation, InteractRadius, 12,
 			bHit ? FColor::Green : FColor::Red, false, 2.0f);
 	}
-	
+
 	if (bDrawInteractDebug && GEngine)
 	{
 		AActor* DebugHitActor = bHit ? HitResult.GetActor() : nullptr;
