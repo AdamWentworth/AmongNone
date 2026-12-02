@@ -22,6 +22,12 @@ public:
 	
 	UPROPERTY(BlueprintAssignable, Category = "Events")
 	FOnHealthChangedSignature OnHealthChanged;
+	
+	UFUNCTION(BlueprintPure, Category = "Health")
+	float GetHealth() const { return CurrentHealth; }
+
+	UFUNCTION(BlueprintPure, Category = "Health")
+	float GetMaxHealth() const { return MaxHealth; }
 
 protected:
 	// Called when the game starts
@@ -33,8 +39,37 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
 	float CurrentHealth;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
+	float RecoveryHealth = 5.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
+	float RegenHealthAfterDamageTime = 3.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
+	float RegenHealthInterval = 2.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health", meta = (ClampMin = "0", ClampMax = "1"))
+	float MaxRegenHealthPercent = 0.7f;
+	
+	UPROPERTY(EditAnywhere, Category = "Health")
+	bool bRegenerateHealth = true;
+	
+	// Shows the owner's health on screen at the start and after every hit
+	UPROPERTY(EditAnywhere, Category = "Health|Debug")
+	bool bShowDebugHealth = true;
+
+	void ShowDebugHealth() const;
+	
 	UFUNCTION()
 	void HandleTakeAnyDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser);
+	
+	UFUNCTION()
+	void RegenerateHealth();
+	
+private:
+	float RegenHealthPostDamageTimer = 0.0f;
+	
+	float RegenTimer = 0.0f;
 
 public:
 	// Called every frame

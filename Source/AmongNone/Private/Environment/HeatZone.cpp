@@ -113,6 +113,7 @@ void AHeatZone::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	CurrentTemperature = AmbientTemperature;
 }
 
 // Called every frame
