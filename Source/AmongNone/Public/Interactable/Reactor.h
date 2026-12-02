@@ -83,6 +83,10 @@ protected:
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
 	TObjectPtr<AFuelLinkage> FuelLinkage;
 	
+	// The nav link; it also starts breaking down at random times once the countdown starts
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
+	TObjectPtr<AFuelLinkage> NavLink;
+	
 	// Switched on when the countdown starts, opening whatever door it controls. Assign it per-instance.
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Self Destruct")
 	TObjectPtr<ASwitch> DoorSwitch;

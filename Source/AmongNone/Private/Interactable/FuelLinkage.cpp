@@ -27,8 +27,15 @@ void AFuelLinkage::Interact(AActor* Interactor, UPrimitiveComponent* HitComponen
 	{
 		if (GEngine)
 		{
-			GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("Fuel linkage is working"));
+			GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("%s is working"), *LinkName));
 		}
+		return;
+	}
+	
+	// No item needed, just interact
+	if (!bRequiresWrench)
+	{
+		Repair();
 		return;
 	}
 
@@ -44,7 +51,8 @@ void AFuelLinkage::Interact(AActor* Interactor, UPrimitiveComponent* HitComponen
 	}
 	else if (GEngine)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, TEXT("The fuel linkage is broken and needs a wrench"));
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red,
+			FString::Printf(TEXT("%s is broken and needs a wrench"), *LinkName));
 	}
 }
 
@@ -62,7 +70,7 @@ void AFuelLinkage::StartBreakdowns(float TotalDuration)
 		FTimerHandle& Handle = BreakdownTimers.AddDefaulted_GetRef();
 		GetWorldTimerManager().SetTimer(Handle, this, &AFuelLinkage::BreakDown, Delay, false);
 
-		UE_LOG(LogTemp, Log, TEXT("Fuel linkage will break down %.0f seconds into the countdown"), Delay);
+		UE_LOG(LogTemp, Log, TEXT("%s will break down %.0f seconds into the countdown"), *LinkName, Delay);
 	}
 }
 
@@ -106,7 +114,7 @@ void AFuelLinkage::BreakDown()
 
 	if (GEngine)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Red, TEXT("The fuel linkage broke down!"));
+		GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Red, FString::Printf(TEXT("%s broke down!"), *LinkName));
 	}
 }
 
@@ -117,7 +125,7 @@ void AFuelLinkage::Repair()
 
 	if (GEngine)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, TEXT("Fuel linkage repaired"));
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("%s repaired"), *LinkName));
 	}
 }
 

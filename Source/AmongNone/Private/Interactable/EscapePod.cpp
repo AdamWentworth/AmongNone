@@ -8,6 +8,8 @@
 #include "Engine/Engine.h"
 #include "Interactable/FuelLinkage.h"
 #include "Interactable/Switch.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 // Sets default values
 AEscapePod::AEscapePod()
@@ -32,6 +34,54 @@ float AEscapePod::GetFuelProgress() const
 bool AEscapePod::IsFueled() const
 {
 	return bFullyFueled;
+}
+
+bool AEscapePod::IsNavLinkWorking() const
+{
+	return NavLink && !NavLink->IsBroken();
+}
+
+void AEscapePod::StartBreakdowns(float TotalDuration)
+{
+	StopBreakdowns();
+
+	const float EarliestTime = TotalDuration * FMath::Min(BreakWindowStart, BreakWindowEnd);
+	const float LatestTime = TotalDuration * FMath::Max(BreakWindowStart, BreakWindowEnd);
+
+	for (int32 i = 0; i < NumBreakdowns; ++i)
+	{
+		const float Delay = FMath::FRandRange(EarliestTime, LatestTime);
+
+		FTimerHandle& Handle = BreakdownTimers.AddDefaulted_GetRef();
+		GetWorldTimerManager().SetTimer(Handle, this, &AEscapePod::BreakDown, Delay, false);
+
+		UE_LOG(LogTemp, Log, TEXT("Escape pod will break down %.0f seconds into the countdown"), Delay);
+	}
+}
+
+void AEscapePod::StopBreakdowns()
+{
+	for (FTimerHandle& Handle : BreakdownTimers)
+	{
+		GetWorldTimerManager().ClearTimer(Handle);
+	}
+	BreakdownTimers.Empty();
+}
+
+void AEscapePod::BreakDown()
+{
+	// Already needs repairs, nothing changes
+	if (!bIsRepaired)
+	{
+		return;
+	}
+
+	bIsRepaired = false;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Red, TEXT("The escape pod broke down!"));
+	}
 }
 
 void AEscapePod::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
@@ -88,6 +138,11 @@ void AEscapePod::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 				bSwitchOn ? TEXT("linkage broken") : TEXT("switch off")));
 		}
 	}
+	
+	if (!IsNavLinkWorking())
+	{
+		Status.Add(TEXT("nav link offline"));
+	}
 
 	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red,
 		FString::Printf(TEXT("Escape pod: %s"), *FString::Join(Status, TEXT(", "))));
@@ -105,6 +160,10 @@ void AEscapePod::BeginPlay()
 	if (!FuelLinkage)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelLinkage assigned, it can never be fuelled"), *GetName());
+	}
+	if (!NavLink)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s has no NavLink assigned, it can never be ready"), *GetName());
 	}
 }
 

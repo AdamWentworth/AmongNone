@@ -49,13 +49,21 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> BaseMesh;
+	
+	// Name shown in the on-screen messages, e.g. "Fuel linkage" or "Nav link"
+	UPROPERTY(EditAnywhere, Category = "Fuel Linkage")
+	FString LinkName = TEXT("Fuel linkage");
+
+	// If off, interacting with it repairs it directly and no item is needed
+	UPROPERTY(EditAnywhere, Category = "Fuel Linkage")
+	bool bRequiresWrench = true;
 
 	// Item the player needs to repair the linkage (use the same asset as the escape pod's wrench)
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fuel Linkage")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fuel Linkage", meta = (EditCondition = "bRequiresWrench"))
 	TObjectPtr<UItemDataAsset> Wrench;
 
 	// Off by default because the linkage can break several times
-	UPROPERTY(EditAnywhere, Category = "Fuel Linkage")
+	UPROPERTY(EditAnywhere, Category = "Fuel Linkage", meta = (EditCondition = "bRequiresWrench"))
 	bool bConsumeWrench = false;
 	
 	// How many times the linkage breaks during the countdown

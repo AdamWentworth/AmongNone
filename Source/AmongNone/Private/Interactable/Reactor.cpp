@@ -64,6 +64,16 @@ void AReactor::StartCountdown()
 		FuelLinkage->StartBreakdowns(SelfDestructDuration);
 	}
 	
+	if (NavLink)
+	{
+		NavLink->StartBreakdowns(SelfDestructDuration);
+	}
+
+	if (EscapePod)
+	{
+		EscapePod->StartBreakdowns(SelfDestructDuration);
+	}
+	
 	if (DoorSwitch)
 	{
 		DoorSwitch->SetActive(true);
@@ -99,6 +109,16 @@ void AReactor::OnSelfDestruct()
 	if (FuelLinkage)
 	{
 		FuelLinkage->StopBreakdowns();
+	}
+	
+	if (NavLink)
+	{
+		NavLink->StopBreakdowns();
+	}
+
+	if (EscapePod)
+	{
+		EscapePod->StopBreakdowns();
 	}
 
 	if (EscapePod && EscapePod->IsReady())
