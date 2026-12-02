@@ -87,7 +87,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Escape Pod Requirements", meta = (ClampMin = "1"))
 	float FuelTimeRequired = 60.0f;
 	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Escape Pod")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escape Pod")
 	bool bIsRepaired = false;
 	
 	// How many times the pod breaks down during the countdown
