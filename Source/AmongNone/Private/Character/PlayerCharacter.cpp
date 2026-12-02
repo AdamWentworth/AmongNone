@@ -26,6 +26,8 @@ APlayerCharacter::APlayerCharacter()
 
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	GetCharacterMovement()->MaxWalkSpeed = 500.0f;
+	GetCharacterMovement()->JumpZVelocity = 550.0f;
+	GetCharacterMovement()->AirControl = 0.30f;
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetRootComponent());
@@ -79,6 +81,10 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			Input->BindAction(AimAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopAiming);
 			Input->BindAction(AimAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopAiming);
 		}
+		if (JumpAction)
+		{
+			Input->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayerCharacter::StartJumping);
+		}
 		if (SprintAction)
 		{
 			Input->BindAction(SprintAction, ETriggerEvent::Started, this, &APlayerCharacter::StartSprinting);
@@ -121,6 +127,31 @@ void APlayerCharacter::UnPossessed()
 	Super::UnPossessed();
 }
 
+void APlayerCharacter::OnJumped_Implementation()
+{
+	Super::OnJumped_Implementation();
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (Movement->IsFalling() && !bUsingJumpGravity)
+	{
+		GravityScaleBeforeJump = Movement->GravityScale;
+		Movement->GravityScale *= JumpGravityMultiplier;
+		bUsingJumpGravity = true;
+	}
+}
+
+void APlayerCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode)
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (bUsingJumpGravity && !Movement->IsFalling())
+	{
+		Movement->GravityScale = GravityScaleBeforeJump;
+		bUsingJumpGravity = false;
+	}
+
+	Super::OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode);
+}
+
 void APlayerCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -161,6 +192,11 @@ void APlayerCharacter::StopMoving()
 {
 	bMovingForward = false;
 	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::StartJumping()
+{
+	Jump();
 }
 
 void APlayerCharacter::StartSprinting()
