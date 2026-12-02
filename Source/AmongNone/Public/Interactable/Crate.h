@@ -36,6 +36,10 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Potion")
 	TObjectPtr<UItemDataAsset> PotionItem;
+	
+	// The crate gives its item once, then stays empty
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Potion")
+	bool bOpened = false;
 
 public:
 	// Called every frame
