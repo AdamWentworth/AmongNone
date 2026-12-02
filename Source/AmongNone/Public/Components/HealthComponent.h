@@ -10,6 +10,7 @@ class AController;
 class UDamageType;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnHealthChangedSignature, UHealthComponent*, HealthComp, float, Health, float, HealthDeficit);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDeathSignature, UHealthComponent*, HealthComp);
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class AMONGNONE_API UHealthComponent : public UActorComponent
@@ -23,11 +24,20 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Events")
 	FOnHealthChangedSignature OnHealthChanged;
 	
+	UPROPERTY(BlueprintAssignable, Category = "Events")
+	FOnDeathSignature OnDeath;
+		
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
+	bool bDestroyOnDeath = true;
+	
 	UFUNCTION(BlueprintPure, Category = "Health")
 	float GetHealth() const { return CurrentHealth; }
 
 	UFUNCTION(BlueprintPure, Category = "Health")
 	float GetMaxHealth() const { return MaxHealth; }
+	
+	UFUNCTION(BlueprintPure, Category = "Health")
+	bool IsDead() const { return CurrentHealth <= 0.0f; }
 
 protected:
 	// Called when the game starts
@@ -65,7 +75,7 @@ protected:
 	
 	UFUNCTION()
 	void RegenerateHealth();
-	
+
 private:
 	float RegenHealthPostDamageTimer = 0.0f;
 	
