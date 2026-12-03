@@ -10,6 +10,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "Interactable/Interactable.h"
@@ -42,6 +43,7 @@ APlayerCharacter::APlayerCharacter()
 
 	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
+	HealthComponent->SetDestroyOwnerOnDeath(false);
 }
 
 void APlayerCharacter::BeginPlay()
@@ -49,6 +51,7 @@ void APlayerCharacter::BeginPlay()
 	Super::BeginPlay();
 
 	NormalWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
+	HealthComponent->OnHealthChanged.AddDynamic(this, &APlayerCharacter::OnHealthChanged);
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -96,7 +99,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 
 void APlayerCharacter::StartAiming()
 {
-	if (bIsAiming)
+	if (bIsAiming || bIsDead)
 	{
 		return;
 	}
@@ -152,6 +155,46 @@ void APlayerCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMode,
 	Super::OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode);
 }
 
+void APlayerCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+
+	if (bIsDead)
+	{
+		GetCharacterMovement()->DisableMovement();
+	}
+}
+
+void APlayerCharacter::OnHealthChanged(UHealthComponent* Component, float Health, float Damage)
+{
+	if (Health > 0.0f || bIsDead)
+	{
+		return;
+	}
+
+	bIsDead = true;
+	StopJumping();
+	StopMoving();
+	StopSprinting();
+	StopAiming();
+	ConsumeMovementInputVector();
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (Movement->IsFalling())
+	{
+		Movement->Velocity.X = 0.0f;
+		Movement->Velocity.Y = 0.0f;
+	}
+	else
+	{
+		Movement->DisableMovement();
+	}
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		DisableInput(PlayerController);
+	}
+}
+
 void APlayerCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -171,7 +214,7 @@ void APlayerCharacter::Tick(float DeltaSeconds)
 
 void APlayerCharacter::Move(const FInputActionValue& Value)
 {
-	if (!Controller)
+	if (!Controller || bIsDead)
 	{
 		return;
 	}
@@ -196,13 +239,19 @@ void APlayerCharacter::StopMoving()
 
 void APlayerCharacter::StartJumping()
 {
-	Jump();
+	if (!bIsDead)
+	{
+		Jump();
+	}
 }
 
 void APlayerCharacter::StartSprinting()
 {
-	bWantsToSprint = true;
-	UpdateMovementSpeed();
+	if (!bIsDead)
+	{
+		bWantsToSprint = true;
+		UpdateMovementSpeed();
+	}
 }
 
 void APlayerCharacter::StopSprinting()
@@ -236,6 +285,11 @@ void APlayerCharacter::LookGamepad(const FInputActionValue& Value)
 
 void APlayerCharacter::FireCannon(const FVector& ViewLocation, const FVector& ViewDirection)
 {
+	if (bIsDead)
+	{
+		return;
+	}
+
 	static const FName MuzzleBone(TEXT("cannon_muzzle"));
 	UWorld* World = GetWorld();
 	const double ShotTime = World->GetTimeSeconds();

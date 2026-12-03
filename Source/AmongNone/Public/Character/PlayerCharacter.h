@@ -41,6 +41,7 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void OnJumped_Implementation() override;
 	virtual void OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode) override;
+	virtual void Landed(const FHitResult& Hit) override;
 	virtual void UnPossessed() override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -140,9 +141,13 @@ private:
 	void StartAiming();
 	void StopAiming();
 
+	UFUNCTION()
+	void OnHealthChanged(UHealthComponent* Component, float Health, float Damage);
+
 	bool bIsAiming = false;
 	bool bWantsToSprint = false;
 	bool bMovingForward = false;
+	bool bIsDead = false;
 	bool bUsingJumpGravity = false;
 	float AimBlend = 0.0f;
 	float GravityScaleBeforeJump = 1.0f;
