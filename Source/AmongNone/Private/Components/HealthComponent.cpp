@@ -65,7 +65,10 @@ void UHealthComponent::HandleTakeAnyDamage(AActor* DamagedActor, float Damage, c
 	if (CurrentHealth <= 0.0f)
 	{
 		SetComponentTickEnabled(false);
-		DamagedActor->Destroy();
+		if (bDestroyOwnerOnDeath)
+		{
+			DamagedActor->Destroy();
+		}
 	}
 }
 

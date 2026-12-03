@@ -10,6 +10,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "Interactable/Interactable.h"
@@ -26,6 +27,8 @@ APlayerCharacter::APlayerCharacter()
 
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	GetCharacterMovement()->MaxWalkSpeed = 500.0f;
+	GetCharacterMovement()->JumpZVelocity = 550.0f;
+	GetCharacterMovement()->AirControl = 0.30f;
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetRootComponent());
@@ -40,6 +43,15 @@ APlayerCharacter::APlayerCharacter()
 
 	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComponent"));
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
+	HealthComponent->SetDestroyOwnerOnDeath(false);
+}
+
+void APlayerCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	NormalWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
+	HealthComponent->OnHealthChanged.AddDynamic(this, &APlayerCharacter::OnHealthChanged);
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -51,6 +63,8 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		if (MoveAction)
 		{
 			Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Move);
+			Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopMoving);
+			Input->BindAction(MoveAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopMoving);
 		}
 		if (LookAction)
 		{
@@ -70,12 +84,22 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			Input->BindAction(AimAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopAiming);
 			Input->BindAction(AimAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopAiming);
 		}
+		if (JumpAction)
+		{
+			Input->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayerCharacter::StartJumping);
+		}
+		if (SprintAction)
+		{
+			Input->BindAction(SprintAction, ETriggerEvent::Started, this, &APlayerCharacter::StartSprinting);
+			Input->BindAction(SprintAction, ETriggerEvent::Completed, this, &APlayerCharacter::StopSprinting);
+			Input->BindAction(SprintAction, ETriggerEvent::Canceled, this, &APlayerCharacter::StopSprinting);
+		}
 	}
 }
 
 void APlayerCharacter::StartAiming()
 {
-	if (bIsAiming)
+	if (bIsAiming || bIsDead)
 	{
 		return;
 	}
@@ -86,9 +110,7 @@ void APlayerCharacter::StartAiming()
 		NormalFieldOfView = FollowCamera->FieldOfView;
 	}
 	bIsAiming = true;
-	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	NormalWalkSpeed = Movement->MaxWalkSpeed;
-	Movement->MaxWalkSpeed = NormalWalkSpeed * AimMovementMultiplier;
+	UpdateMovementSpeed();
 }
 
 void APlayerCharacter::StopAiming()
@@ -96,14 +118,81 @@ void APlayerCharacter::StopAiming()
 	if (bIsAiming)
 	{
 		bIsAiming = false;
-		GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
+		UpdateMovementSpeed();
 	}
 }
 
 void APlayerCharacter::UnPossessed()
 {
+	StopMoving();
+	StopSprinting();
 	StopAiming();
 	Super::UnPossessed();
+}
+
+void APlayerCharacter::OnJumped_Implementation()
+{
+	Super::OnJumped_Implementation();
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (Movement->IsFalling() && !bUsingJumpGravity)
+	{
+		GravityScaleBeforeJump = Movement->GravityScale;
+		Movement->GravityScale *= JumpGravityMultiplier;
+		bUsingJumpGravity = true;
+	}
+}
+
+void APlayerCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode)
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (bUsingJumpGravity && !Movement->IsFalling())
+	{
+		Movement->GravityScale = GravityScaleBeforeJump;
+		bUsingJumpGravity = false;
+	}
+
+	Super::OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode);
+}
+
+void APlayerCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+
+	if (bIsDead)
+	{
+		GetCharacterMovement()->DisableMovement();
+	}
+}
+
+void APlayerCharacter::OnHealthChanged(UHealthComponent* Component, float Health, float Damage)
+{
+	if (Health > 0.0f || bIsDead)
+	{
+		return;
+	}
+
+	bIsDead = true;
+	StopJumping();
+	StopMoving();
+	StopSprinting();
+	StopAiming();
+	ConsumeMovementInputVector();
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (Movement->IsFalling())
+	{
+		Movement->Velocity.X = 0.0f;
+		Movement->Velocity.Y = 0.0f;
+	}
+	else
+	{
+		Movement->DisableMovement();
+	}
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		DisableInput(PlayerController);
+	}
 }
 
 void APlayerCharacter::Tick(float DeltaSeconds)
@@ -125,15 +214,57 @@ void APlayerCharacter::Tick(float DeltaSeconds)
 
 void APlayerCharacter::Move(const FInputActionValue& Value)
 {
-	if (!Controller)
+	if (!Controller || bIsDead)
 	{
 		return;
 	}
 
 	const FVector2D Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1.0f);
+	const bool bForward = Axis.Y > KINDA_SMALL_NUMBER && Axis.Y >= FMath::Abs(Axis.X);
+	if (bMovingForward != bForward)
+	{
+		bMovingForward = bForward;
+		UpdateMovementSpeed();
+	}
 	const FRotator ViewYaw(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
 	AddMovementInput(ViewYaw.Vector(), Axis.Y);
 	AddMovementInput(FRotationMatrix(ViewYaw).GetUnitAxis(EAxis::Y), Axis.X);
+}
+
+void APlayerCharacter::StopMoving()
+{
+	bMovingForward = false;
+	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::StartJumping()
+{
+	if (!bIsDead)
+	{
+		Jump();
+	}
+}
+
+void APlayerCharacter::StartSprinting()
+{
+	if (!bIsDead)
+	{
+		bWantsToSprint = true;
+		UpdateMovementSpeed();
+	}
+}
+
+void APlayerCharacter::StopSprinting()
+{
+	bWantsToSprint = false;
+	UpdateMovementSpeed();
+}
+
+void APlayerCharacter::UpdateMovementSpeed()
+{
+	const float Multiplier = bIsAiming ? AimMovementMultiplier
+		: (bWantsToSprint && bMovingForward ? SprintSpeedMultiplier : 1.0f);
+	GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed * Multiplier;
 }
 
 void APlayerCharacter::Look(const FInputActionValue& Value)
@@ -154,6 +285,11 @@ void APlayerCharacter::LookGamepad(const FInputActionValue& Value)
 
 void APlayerCharacter::FireCannon(const FVector& ViewLocation, const FVector& ViewDirection)
 {
+	if (bIsDead)
+	{
+		return;
+	}
+
 	static const FName MuzzleBone(TEXT("cannon_muzzle"));
 	UWorld* World = GetWorld();
 	const double ShotTime = World->GetTimeSeconds();
