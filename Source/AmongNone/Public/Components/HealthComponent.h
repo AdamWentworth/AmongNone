@@ -29,6 +29,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Health")
 	float GetMaxHealth() const { return MaxHealth; }
 
+	void SetDestroyOwnerOnDeath(bool bDestroy) { bDestroyOwnerOnDeath = bDestroy; }
+
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
@@ -67,6 +69,7 @@ protected:
 	void RegenerateHealth();
 	
 private:
+	bool bDestroyOwnerOnDeath = true;
 	float RegenHealthPostDamageTimer = 0.0f;
 	
 	float RegenTimer = 0.0f;
