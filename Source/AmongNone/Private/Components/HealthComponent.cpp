@@ -2,6 +2,7 @@
 
 
 #include "Components/HealthComponent.h"
+#include "Components/ShieldComponent.h"
 #include "Engine/Engine.h"
 #include "GameFramework/Actor.h"
 
@@ -56,15 +57,25 @@ void UHealthComponent::HandleTakeAnyDamage(AActor* DamagedActor, float Damage, c
 	if (Damage <= 0.0f || CurrentHealth <= 0.0f) return;
 	
 	RegenHealthPostDamageTimer = RegenHealthAfterDamageTime;
+	UShieldComponent* Shield = DamagedActor->FindComponentByClass<UShieldComponent>();
+	const float HealthDamage = Shield ? Shield->AbsorbDamage(Damage) : Damage;
+	if (HealthDamage <= 0.0f)
+	{
+		return;
+	}
+
+	CurrentHealth = FMath::Clamp(CurrentHealth - HealthDamage, 0.0f, MaxHealth);
 	
-	CurrentHealth = FMath::Clamp(CurrentHealth - Damage, 0.0f, MaxHealth);
-	
-	OnHealthChanged.Broadcast(this, CurrentHealth, Damage);
+	OnHealthChanged.Broadcast(this, CurrentHealth, HealthDamage);
 	ShowDebugHealth();
 	
 	if (CurrentHealth <= 0.0f)
 	{
 		SetComponentTickEnabled(false);
+		if (Shield)
+		{
+			Shield->Disable();
+		}
 		if (bDestroyOwnerOnDeath)
 		{
 			DamagedActor->Destroy();
