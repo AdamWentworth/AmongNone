@@ -81,7 +81,13 @@ bool AEnemySpawner::FindSpawnPointOutOfView(float Radius, float MinDistance, int
 			continue;
 
 		const FVector Dir = (Result.Location - CamLoc).GetSafeNormal();
-		const bool bOutOfView = FVector::DotProduct(CamFwd, Dir) < ViewDotThreshold;
+		const bool bOutsideViewCone = FVector::DotProduct(CamFwd, Dir) < ViewDotThreshold;
+
+		FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(SpawnVisibility), false, Pawn);
+		const bool bBehindCover = GetWorld()->LineTraceTestByChannel(
+			CamLoc, Result.Location + FVector(0.f, 0.f, 100.f), ECC_Visibility, TraceParams);
+
+		const bool bOutOfView = bOutsideViewCone || bBehindCover;
 		const bool bFarEnough = FVector::DistSquared(Result.Location, Origin) > FMath::Square(MinDistance);
 
 		if (bOutOfView && bFarEnough)
