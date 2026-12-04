@@ -72,6 +72,7 @@ void UHealthComponent::HandleTakeAnyDamage(AActor* DamagedActor, float Damage, c
 	if (CurrentHealth <= 0.0f)
 	{
 		SetComponentTickEnabled(false);
+		OnDeath.Broadcast(this);
 		if (Shield)
 		{
 			Shield->Disable();
