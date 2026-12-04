@@ -15,6 +15,7 @@ public class AmongNone : ModuleRules
 			"Engine", 
 			"InputCore", 
 			"EnhancedInput",
+			"UMG",
 			"AIModule",
 			"GameplayTasks",
 			"NavigationSystem"
