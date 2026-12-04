@@ -9,6 +9,7 @@ class UInputAction;
 class USpringArmComponent;
 class UHealthComponent;
 class UInventoryComponent;
+class UShieldComponent;
 struct FInputActionValue;
 
 UCLASS()
@@ -38,6 +39,10 @@ public:
 	// }
 
 protected:
+	virtual void BeginPlay() override;
+	virtual void OnJumped_Implementation() override;
+	virtual void OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode) override;
+	virtual void Landed(const FHitResult& Hit) override;
 	virtual void UnPossessed() override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -68,6 +73,18 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> InteractAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> JumpAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> SprintAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Movement", meta = (ClampMin = "1"))
+	float SprintSpeedMultiplier = 1.44f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Movement", meta = (ClampMin = "0.1", ClampMax = "1"))
+	float JumpGravityMultiplier = 0.70f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (ClampMin = "0"))
 	float MouseLookSensitivity = 0.69f;
 
@@ -79,6 +96,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UHealthComponent> HealthComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UShieldComponent> ShieldComponent;
 
 	// How far in front of the eyes the interact sweep reaches
 	UPROPERTY(EditDefaultsOnly, Category = "Interaction", meta = (ClampMin = "0"))
@@ -114,14 +134,27 @@ protected:
 
 private:
 	void Move(const FInputActionValue& Value);
+	void StopMoving();
+	void StartJumping();
+	void StartSprinting();
+	void StopSprinting();
+	void UpdateMovementSpeed();
 	void Look(const FInputActionValue& Value);
 	void LookGamepad(const FInputActionValue& Value);
 	void Interact();
 	void StartAiming();
 	void StopAiming();
 
+	UFUNCTION()
+	void OnHealthChanged(UHealthComponent* Component, float Health, float Damage);
+
 	bool bIsAiming = false;
+	bool bWantsToSprint = false;
+	bool bMovingForward = false;
+	bool bIsDead = false;
+	bool bUsingJumpGravity = false;
 	float AimBlend = 0.0f;
+	float GravityScaleBeforeJump = 1.0f;
 	float NormalWalkSpeed = 0.0f;
 	float NormalCameraDistance = 0.0f;
 	float NormalFieldOfView = 0.0f;
