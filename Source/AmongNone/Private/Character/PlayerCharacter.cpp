@@ -1,6 +1,7 @@
 #include "Character/PlayerCharacter.h"
 
 #include "Camera/CameraComponent.h"
+#include "Character/EnemyCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/HealthComponent.h"
 #include "Components/InventoryComponent.h"
@@ -302,11 +303,33 @@ void APlayerCharacter::FireCannon(const FVector& ViewLocation, const FVector& Vi
 	NextCannonShotTime = ShotTime + CannonShotInterval;
 
 	const FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(PlayerCannon), true, this);
+	const FCollisionQueryParams TargetTraceParams(SCENE_QUERY_STAT(PlayerCannonTargets), false, this);
+	const FCollisionObjectQueryParams PawnObjects(ECC_Pawn);
+	const auto TraceCannon = [&](const FVector& Start, const FVector& End, FHitResult& Hit)
+	{
+		World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, TraceParams);
+
+		// Keep the existing wall checks and test enemy capsules up to the first obstruction.
+		const FVector TargetEnd = Hit.bBlockingHit ? Hit.ImpactPoint : End;
+		TArray<FHitResult> PawnHits;
+		World->LineTraceMultiByObjectType(PawnHits, Start, TargetEnd, PawnObjects, TargetTraceParams);
+		for (const FHitResult& PawnHit : PawnHits)
+		{
+			if (Cast<AEnemyCharacter>(PawnHit.GetActor()))
+			{
+				Hit = PawnHit;
+				Hit.bBlockingHit = true;
+				break;
+			}
+		}
+		return Hit.bBlockingHit;
+	};
+
 	const double CameraToPlayer = FVector::DotProduct(GetActorLocation() - ViewLocation, ViewDirection);
 	const FVector AimStart = ViewLocation + ViewDirection * FMath::Max(CameraToPlayer, 0.0);
 	const FVector AimEnd = AimStart + ViewDirection * CannonRange;
 	FHitResult AimHit;
-	World->LineTraceSingleByChannel(AimHit, AimStart, AimEnd, ECC_Visibility, TraceParams);
+	TraceCannon(AimStart, AimEnd, AimHit);
 	const FVector AimPoint = AimHit.bBlockingHit ? AimHit.ImpactPoint : AimEnd;
 
 	FVector Muzzle = GetMesh()->GetSocketLocation(MuzzleBone);
@@ -326,7 +349,7 @@ void APlayerCharacter::FireCannon(const FVector& ViewLocation, const FVector& Vi
 		{
 			ShotDirection = ToAim.GetSafeNormal();
 			ShotEnd = Muzzle + ShotDirection * FMath::Min(ToAim.Size() + 1.0, static_cast<double>(CannonRange));
-			if (World->LineTraceSingleByChannel(Hit, Muzzle, ShotEnd, ECC_Visibility, TraceParams))
+			if (TraceCannon(Muzzle, ShotEnd, Hit))
 			{
 				ShotEnd = Hit.ImpactPoint;
 			}
