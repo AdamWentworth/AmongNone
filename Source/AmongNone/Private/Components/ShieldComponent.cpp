@@ -1,0 +1,61 @@
+#include "Components/ShieldComponent.h"
+
+UShieldComponent::UShieldComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void UShieldComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	CurrentShield = FMath::Max(MaxShield, 0.0f);
+}
+
+float UShieldComponent::AbsorbDamage(float Damage)
+{
+	if (!IsActive() || Damage <= 0.0f)
+	{
+		return Damage;
+	}
+
+	const float AbsorbedDamage = FMath::Min(Damage, CurrentShield);
+	CurrentShield -= AbsorbedDamage;
+	RechargeDelayRemaining = FMath::Max(RechargeDelay, 0.0f);
+	bRecharging = false;
+	SetComponentTickEnabled(RechargePerSecond > 0.0f);
+	if (AbsorbedDamage > 0.0f)
+	{
+		OnShieldHit.Broadcast(AbsorbedDamage, CurrentShield == 0.0f);
+	}
+	return Damage - AbsorbedDamage;
+}
+
+void UShieldComponent::Disable()
+{
+	bDisabled = true;
+	bRecharging = false;
+	CurrentShield = 0.0f;
+	SetComponentTickEnabled(false);
+}
+
+void UShieldComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	const float RechargeTime = DeltaTime - RechargeDelayRemaining;
+	RechargeDelayRemaining = FMath::Max(0.0f, -RechargeTime);
+	if (RechargeTime <= 0.0f)
+	{
+		return;
+	}
+
+	CurrentShield = FMath::Min(MaxShield, CurrentShield + RechargeTime * RechargePerSecond);
+	const bool bStartedRecharging = !bRecharging;
+	bRecharging = CurrentShield < MaxShield;
+	SetComponentTickEnabled(bRecharging);
+	if (bStartedRecharging)
+	{
+		OnShieldRechargeStarted.Broadcast();
+	}
+}
