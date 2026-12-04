@@ -26,9 +26,6 @@ public:
 	
 	UPROPERTY(BlueprintAssignable, Category = "Events")
 	FOnDeathSignature OnDeath;
-		
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
-	bool bDestroyOnDeath = true;
 	
 	UFUNCTION(BlueprintPure, Category = "Health")
 	float GetHealth() const { return CurrentHealth; }

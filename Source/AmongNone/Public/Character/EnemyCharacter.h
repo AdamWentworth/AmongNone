@@ -25,8 +25,8 @@ public:
 	void SetChaseSpeed();
 
 	UEnemyCombatComponent* GetCombat() const { return Combat; }
-	UHealthComponent* GetHealth() const { return Health; }
 	UBehaviorTree* GetBehaviorTree() const { return BehaviorTree; }
+	bool IsDead() const { return bIsDead; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -34,7 +34,6 @@ protected:
 	UFUNCTION()
 	void HandleDeath(UHealthComponent* HealthComp);
 
-	/** Run by ANPCAIController when it possesses this enemy. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|AI")
 	TObjectPtr<UBehaviorTree> BehaviorTree;
 
@@ -50,11 +49,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Movement")
 	float ChaseSpeed = 600.f;
 
-	/** Create from Anim_Embermaw_Death. Untick "Enable Auto Blend Out" on the montage so it holds its last pose. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Death")
 	TObjectPtr<UAnimMontage> DeathMontage;
 
-	/** Seconds the corpse stays before the actor is destroyed. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Death")
 	float CorpseLifetime = 5.f;
+
+private:
+	bool bIsDead = false;
 };

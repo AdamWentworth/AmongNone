@@ -1,7 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "AI/NPCAIController.h"
+#include "AI/EnemyAIController.h"
 
 #include "AI/NPCBlackboardKeys.h"
 #include "BehaviorTree/BehaviorTree.h"
@@ -17,34 +17,36 @@
 
 
 // Sets default values
-ANPCAIController::ANPCAIController()
+AEnemyAIController::AEnemyAIController()
 {
 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
 	SetPerceptionComponent(*CreateDefaultSubobject<UAIPerceptionComponent>(TEXT("AIPerception")));
 	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("SightConfig"));
+
+
+	ConfigureSight();
 }
 
 // Called when the game starts or when spawned
-void ANPCAIController::BeginPlay()
+void AEnemyAIController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Configured here (not in the constructor) so values set on a Blueprint child are respected.
 	ConfigureSight();
 
 	if (UAIPerceptionComponent* Perception = GetPerceptionComponent())
 	{
-		Perception->OnTargetPerceptionUpdated.AddDynamic(this, &ANPCAIController::HandleSightSense);
+		Perception->RequestStimuliListenerUpdate();
+		Perception->OnTargetPerceptionUpdated.AddDynamic(this, &AEnemyAIController::HandleSightSense);
 	}
 }
 
-void ANPCAIController::OnPossess(APawn* InPawn)
+void AEnemyAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	// The behavior tree is assigned on the enemy character, so each enemy type can use its own.
 	const AEnemyCharacter* Enemy = Cast<AEnemyCharacter>(InPawn);
 	if (Enemy && Enemy->GetBehaviorTree())
 	{
@@ -52,13 +54,13 @@ void ANPCAIController::OnPossess(APawn* InPawn)
 	}
 }
 
-void ANPCAIController::OnUnPossess()
+void AEnemyAIController::OnUnPossess()
 {
 	GetWorldTimerManager().ClearTimer(LoseTargetTimer);
 	Super::OnUnPossess();
 }
 
-void ANPCAIController::ConfigureSight()
+void AEnemyAIController::ConfigureSight()
 {
 	UAIPerceptionComponent* Perception = GetPerceptionComponent();
 	if (!Perception || !SightConfig)
@@ -77,7 +79,7 @@ void ANPCAIController::ConfigureSight()
 	Perception->SetDominantSense(SightConfig->GetSenseImplementation());
 }
 
-void ANPCAIController::HandleSightSense(AActor* Actor, FAIStimulus Stimulus)
+void AEnemyAIController::HandleSightSense(AActor* Actor, FAIStimulus Stimulus)
 {
 	FAISenseID SightSenseID = UAISense::GetSenseID<UAISense_Sight>();
 	if (Stimulus.Type != SightSenseID)
@@ -101,7 +103,6 @@ void ANPCAIController::HandleSightSense(AActor* Actor, FAIStimulus Stimulus)
 
 	if (Stimulus.WasSuccessfullySensed())
 	{
-		// Gained sight of player: cancel any pending "lose target" timer and start chasing.
 		GetWorldTimerManager().ClearTimer(LoseTargetTimer);
 
 		BB->SetValueAsObject(NPCBBKeys::TargetActor, Player);
@@ -114,17 +115,20 @@ void ANPCAIController::HandleSightSense(AActor* Actor, FAIStimulus Stimulus)
 	}
 	else
 	{
-		// Lost sight: remember where, but keep chasing until the grace period runs out.
 		BB->SetValueAsVector(NPCBBKeys::LastKnownLocation, Stimulus.StimulusLocation);
 
-		GetWorldTimerManager().SetTimer(LoseTargetTimer, this, &ANPCAIController::LoseTarget, LoseTargetDelay, false);
+		GetWorldTimerManager().SetTimer(LoseTargetTimer, this, &AEnemyAIController::LoseTarget, LoseTargetDelay, false);
 	}
 }
 
-void ANPCAIController::LoseTarget()
+void AEnemyAIController::LoseTarget()
 {
 	if (UBlackboardComponent* BB = GetBlackboardComponent())
 	{
+		if (const AActor* Target = Cast<AActor>(BB->GetValueAsObject(NPCBBKeys::TargetActor)))
+		{
+			BB->SetValueAsVector(NPCBBKeys::LastKnownLocation, Target->GetActorLocation());
+		}
 		BB->ClearValue(NPCBBKeys::TargetActor);
 	}
 
@@ -135,7 +139,7 @@ void ANPCAIController::LoseTarget()
 }
 
 // Called every frame
-void ANPCAIController::Tick(float DeltaTime)
+void AEnemyAIController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 }

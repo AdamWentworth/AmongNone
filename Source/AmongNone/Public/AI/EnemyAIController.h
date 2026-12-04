@@ -4,19 +4,19 @@
 
 #include "CoreMinimal.h"
 #include "BaseAIController.h"
-#include "NPCAIController.generated.h"
+#include "EnemyAIController.generated.h"
 
 struct FAIStimulus;
 class UAISenseConfig_Sight;
 
 UCLASS()
-class AMONGNONE_API ANPCAIController : public ABaseAIController
+class AMONGNONE_API AEnemyAIController : public ABaseAIController
 {
 	GENERATED_BODY()
 
 public:
 	// Sets default values for this actor's properties
-	ANPCAIController();
+	AEnemyAIController();
 
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;

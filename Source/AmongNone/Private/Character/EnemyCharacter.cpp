@@ -2,7 +2,7 @@
 
 #include "AIController.h"
 #include "Components/EnemyCombatComponent.h"
-#include "AI/NPCAIController.h"
+#include "AI/EnemyAIController.h"
 #include "Animation/AnimInstance.h"
 #include "BrainComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -13,17 +13,17 @@ AEnemyCharacter::AEnemyCharacter()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
-	AIControllerClass = ANPCAIController::StaticClass();
+	AIControllerClass = AEnemyAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
-	GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
+	GetCharacterMovement()->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
 
 	Combat = CreateDefaultSubobject<UEnemyCombatComponent>(TEXT("Combat"));
 
 	Health = CreateDefaultSubobject<UHealthComponent>(TEXT("Health"));
-	Health->bDestroyOnDeath = false; // HandleDeath plays the death montage, then the lifespan removes the actor.
+	Health->SetDestroyOwnerOnDeath(false);
 }
 
 void AEnemyCharacter::BeginPlay()
@@ -46,27 +46,26 @@ void AEnemyCharacter::SetChaseSpeed()
 
 void AEnemyCharacter::HandleDeath(UHealthComponent* HealthComp)
 {
-	Combat->CancelAttack();
+	if (bIsDead)
+	{
+		return;
+	}
+	bIsDead = true;
 
-	// Shut the AI down so nothing keeps driving a dead pawn.
+	if (Combat)
+	{
+		Combat->CancelAttack();
+	}
 	if (AAIController* AIC = Cast<AAIController>(GetController()))
 	{
 		AIC->StopMovement();
-		if (UBrainComponent* Brain = AIC->GetBrainComponent())
-		{
-			Brain->StopLogic(TEXT("Dead"));
-		}
-		AIC->UnPossess();
-		AIC->Destroy();
 	}
+	DetachFromControllerPendingDestroy();
 
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	if (DeathMontage && GetMesh() && GetMesh()->GetAnimInstance())
-	{
-		GetMesh()->GetAnimInstance()->Montage_Play(DeathMontage);
-	}
-
-	SetLifeSpan(CorpseLifetime);
+	const float DeathLength = DeathMontage ? PlayAnimMontage(DeathMontage) : 0.f;
+	SetLifeSpan(DeathLength + CorpseLifetime);
 }

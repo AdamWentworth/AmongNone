@@ -9,6 +9,12 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
+static TAutoConsoleVariable<int32> CVarEnemyDebugRanges(
+	TEXT("Enemy.DebugRanges"), 0,
+	TEXT("1 = draw each enemy's lunge range (orange) and on-top range (red)."),
+	ECVF_Default);
+
+
 UEnemyCombatComponent::UEnemyCombatComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -33,7 +39,7 @@ float UEnemyCombatComponent::GetSurfaceDistanceTo(const AActor* Target) const
 
 bool UEnemyCombatComponent::IsTargetOnTop(const AActor* Target) const
 {
-	if (!GetOwner() || !Target)
+	if (!GetOwner() || !Target || !IsWithinHitHeight(Target))
 	{
 		return false;
 	}
@@ -44,7 +50,23 @@ bool UEnemyCombatComponent::IsTargetOnTop(const AActor* Target) const
 
 bool UEnemyCombatComponent::IsTargetInLungeRange(const AActor* Target) const
 {
-	return Target && GetSurfaceDistanceTo(Target) <= LungeRange;
+	return Target && IsWithinHitHeight(Target) && GetSurfaceDistanceTo(Target) <= LungeRange;
+}
+
+void UEnemyCombatComponent::DrawDebugRanges(const AActor* Target) const
+{
+	if (CVarEnemyDebugRanges.GetValueOnGameThread() == 0 || !GetOwner() || !GetWorld())
+	{
+		return;
+	}
+
+	const float Extra = GetCapsuleRadius(GetOwner()) + (Target ? GetCapsuleRadius(Target) : 0.f);
+	const FVector Center = GetOwner()->GetActorLocation();
+	const FVector XAxis(1.f, 0.f, 0.f);
+	const FVector YAxis(0.f, 1.f, 0.f);
+
+	DrawDebugCircle(GetWorld(), Center, LungeRange + Extra, 48, FColor::Orange, false, 0.2f, 0, 2.f, XAxis, YAxis, false);
+	DrawDebugCircle(GetWorld(), Center, OnTopRange + Extra, 32, FColor::Red, false, 0.2f, 0, 2.f, XAxis, YAxis, false);
 }
 
 bool UEnemyCombatComponent::StartBite(AActor* Target)
@@ -106,7 +128,6 @@ bool UEnemyCombatComponent::PlayAttackMontage(UAnimMontage* Montage, float Damag
 		return false;
 	}
 
-	// Kill sprint momentum so the bite doesn't slide.
 	Char->GetCharacterMovement()->StopMovementImmediately();
 
 	if (Anim->Montage_Play(Montage) <= 0.f)
@@ -162,6 +183,11 @@ void UEnemyCombatComponent::ApplyAttackHit()
 
 	const FVector Origin = OwnerPawn->GetActorLocation() + OwnerPawn->GetActorForwardVector() * HitForwardOffset;
 
+	if (bDrawDebug)
+	{
+		DrawDebugSphere(GetWorld(), Origin, HitRadius, 16, FColor::Red, false, 1.f);
+	}
+
 	TArray<FOverlapResult> Overlaps;
 	const FCollisionObjectQueryParams ObjectParams(ECC_Pawn);
 	const FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(EnemyAttackHit), false, OwnerPawn);
@@ -171,11 +197,26 @@ void UEnemyCombatComponent::ApplyAttackHit()
 
 	for (const FOverlapResult& Overlap : Overlaps)
 	{
-		if (APlayerCharacter* Player = Cast<APlayerCharacter>(Overlap.GetActor()))
+		APlayerCharacter* Player = Cast<APlayerCharacter>(Overlap.GetActor());
+		if (Player && IsWithinHitHeight(Player))
 		{
 			bHitApplied = true;
 			UGameplayStatics::ApplyDamage(Player, CurrentDamage, OwnerPawn->GetController(), OwnerPawn, nullptr);
 			break;
 		}
 	}
+}
+
+bool UEnemyCombatComponent::IsWithinHitHeight(const AActor* Target) const
+{
+	const AActor* Owner = GetOwner();
+	if (!Owner || !Target)
+	{
+		return false;
+	}
+
+	const float OwnerFeet = Owner->GetActorLocation().Z - Owner->GetSimpleCollisionHalfHeight();
+	const float TargetFeet = Target->GetActorLocation().Z - Target->GetSimpleCollisionHalfHeight();
+
+	return TargetFeet - OwnerFeet <= MaxHitHeightDifference;
 }

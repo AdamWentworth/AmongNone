@@ -6,7 +6,7 @@
 
 class UAnimMontage;
 
-DECLARE_MULTICAST_DELEGATE_OneParam(FOnEnemyAttackFinished, bool bCompleted);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnEnemyAttackFinished, bool);
 
 UCLASS(ClassGroup = (AI), meta = (BlueprintSpawnableComponent))
 class AMONGNONE_API UEnemyCombatComponent : public UActorComponent
@@ -42,6 +42,14 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Damage")
 	float HitForwardOffset = 100.f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Damage", meta = (ClampMin = "0"))
+	float MaxHitHeightDifference = 50.f;
+
+	bool IsWithinHitHeight(const AActor* Target) const;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Debug")
+	bool bDrawDebug = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Lunge")
 	bool bLaunchInsteadOfRootMotion = false;
@@ -55,6 +63,8 @@ public:
 	float GetSurfaceDistanceTo(const AActor* Target) const;
 	bool IsTargetOnTop(const AActor* Target) const;
 	bool IsTargetInLungeRange(const AActor* Target) const;
+	
+	void DrawDebugRanges(const AActor* Target) const;
 
 	bool StartBite(AActor* Target);
 	bool StartLungeBite(AActor* Target);
