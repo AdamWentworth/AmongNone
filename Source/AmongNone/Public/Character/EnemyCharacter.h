@@ -44,16 +44,16 @@ protected:
 	TObjectPtr<UHealthComponent> Health;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Movement")
-	float WanderSpeed = 200.f;
+	float WanderSpeed = 200.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Movement")
-	float ChaseSpeed = 600.f;
+	float ChaseSpeed = 600.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Death")
 	TObjectPtr<UAnimMontage> DeathMontage;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Death")
-	float CorpseLifetime = 5.f;
+	float CorpseLifetime = 5.0f;
 
 private:
 	bool bIsDead = false;

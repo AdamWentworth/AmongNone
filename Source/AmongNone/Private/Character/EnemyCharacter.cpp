@@ -66,6 +66,6 @@ void AEnemyCharacter::HandleDeath(UHealthComponent* HealthComp)
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	const float DeathLength = DeathMontage ? PlayAnimMontage(DeathMontage) : 0.f;
+	const float DeathLength = DeathMontage ? PlayAnimMontage(DeathMontage) : 0.0f;
 	SetLifeSpan(DeathLength + CorpseLifetime);
 }

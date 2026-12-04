@@ -6,26 +6,63 @@
 #include "GameFramework/Actor.h"
 #include "EnemySpawner.generated.h"
 
+class AEnemyCharacter;
+
+USTRUCT(BlueprintType)
+struct FEnemyVariant
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawning")
+	TSubclassOf<AEnemyCharacter> EnemyClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawning", meta = (ClampMin = "0"))
+	float SpawnWeight = 1.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawning", meta = (ClampMin = "0"))
+	int32 MaxAlive = 5;
+};
+
 UCLASS()
 class AMONGNONE_API AEnemySpawner : public AActor
 {
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this actor's properties
 	AEnemySpawner();
+	
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	bool TrySpawnEnemy();
 	
 	UFUNCTION(BlueprintCallable, Category="Spawning")
 	bool FindSpawnPointOutOfView(float Radius, float MinDistance, int32 MaxAttempts, FVector& OutLocation);
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Spawning")
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
 	float ViewDotThreshold = 0.5f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
+	TArray<FEnemyVariant> Variants;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning", meta = (ClampMin = "0"))
+	int32 MaxAliveEnemies = 10;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
+	float SpawnRadius = 3000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
+	float MinSpawnDistance = 1500.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
+	int32 MaxSpawnAttempts = 10;
+
 protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
 public:
-	// Called every frame
 	virtual void Tick(float DeltaTime) override;
+	
+private:
+	TSubclassOf<AEnemyCharacter> PickVariant() const;
+
+	TArray<TWeakObjectPtr<AEnemyCharacter>> AliveEnemies;
 };

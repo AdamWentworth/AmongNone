@@ -2,7 +2,9 @@
 
 
 #include "Enemy/EnemySpawner.h"
-
+#include "Character/EnemyCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/World.h"
 #include "NavigationSystem.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -55,4 +57,81 @@ bool AEnemySpawner::FindSpawnPointOutOfView(float Radius, float MinDistance, int
 		}
 	}
 	return false;
+}
+
+bool AEnemySpawner::TrySpawnEnemy()
+{
+	// Allow enemies to continue spawning once an enemy is dead.
+	AliveEnemies.RemoveAll([](const TWeakObjectPtr<AEnemyCharacter>& Enemy)
+	{
+		return !Enemy.IsValid() || Enemy->IsDead();
+	});
+
+	if (AliveEnemies.Num() >= MaxAliveEnemies)
+	{
+		return false;
+	}
+
+	const TSubclassOf<AEnemyCharacter> EnemyClass = PickVariant();
+	FVector Location;
+	if (!EnemyClass || !FindSpawnPointOutOfView(SpawnRadius, MinSpawnDistance, MaxSpawnAttempts, Location))
+	{
+		return false;
+	}
+
+	// NavMesh points are at floor level, so raise the spawn by the capsule's half height
+	const UCapsuleComponent* Capsule = EnemyClass->GetDefaultObject<AEnemyCharacter>()->GetCapsuleComponent();
+	Location.Z += Capsule->GetUnscaledCapsuleHalfHeight() * Capsule->GetRelativeScale3D().Z + 2.f;
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+
+	AEnemyCharacter* Enemy = GetWorld()->SpawnActor<AEnemyCharacter>(EnemyClass, Location, FRotator::ZeroRotator, Params);
+	if (!Enemy)
+	{
+		return false;
+	}
+
+	AliveEnemies.Add(Enemy);
+	return true;
+}
+
+TSubclassOf<AEnemyCharacter> AEnemySpawner::PickVariant() const
+{
+	TArray<const FEnemyVariant*> Available;
+	float TotalWeight = 0.f;
+
+	for (const FEnemyVariant& Variant : Variants)
+	{
+		if (!Variant.EnemyClass || Variant.SpawnWeight <= 0.f)
+		{
+			continue;
+		}
+
+		int32 Count = 0;
+		for (const TWeakObjectPtr<AEnemyCharacter>& Enemy : AliveEnemies)
+		{
+			if (Enemy.IsValid() && Enemy->GetClass() == Variant.EnemyClass.Get())
+			{
+				++Count;
+			}
+		}
+
+		if (Count < Variant.MaxAlive)
+		{
+			Available.Add(&Variant);
+			TotalWeight += Variant.SpawnWeight;
+		}
+	}
+
+	float Roll = FMath::FRandRange(0.f, TotalWeight);
+	for (const FEnemyVariant* Variant : Available)
+	{
+		Roll -= Variant->SpawnWeight;
+		if (Roll <= 0.f)
+		{
+			return Variant->EnemyClass;
+		}
+	}
+	return nullptr;
 }

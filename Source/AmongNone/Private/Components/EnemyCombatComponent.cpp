@@ -23,7 +23,7 @@ UEnemyCombatComponent::UEnemyCombatComponent()
 static float GetCapsuleRadius(const AActor* Actor)
 {
 	const ACharacter* Char = Cast<ACharacter>(Actor);
-	return Char ? Char->GetCapsuleComponent()->GetScaledCapsuleRadius() : 0.f;
+	return Char ? Char->GetCapsuleComponent()->GetScaledCapsuleRadius() : 0.0f;
 }
 
 float UEnemyCombatComponent::GetSurfaceDistanceTo(const AActor* Target) const
@@ -154,7 +154,7 @@ void UEnemyCombatComponent::FaceTarget(const AActor* Target) const
 	}
 
 	FVector ToTarget = Target->GetActorLocation() - GetOwner()->GetActorLocation();
-	ToTarget.Z = 0.f;
+	ToTarget.Z = 0.0f;
 	if (!ToTarget.IsNearlyZero())
 	{
 		GetOwner()->SetActorRotation(ToTarget.Rotation());

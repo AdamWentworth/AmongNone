@@ -23,28 +23,28 @@ public:
 	TObjectPtr<UAnimMontage> LungeBiteMontage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Ranges", meta = (ClampMin = "0"))
-	float OnTopRange = 80.f;
+	float OnTopRange = 80.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Ranges", meta = (ClampMin = "0"))
-	float OnTopMaxHeightDifference = 150.f;
+	float OnTopMaxHeightDifference = 150.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Ranges", meta = (ClampMin = "0"))
-	float LungeRange = 500.f;
+	float LungeRange = 500.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Damage")
-	float BiteDamage = 10.f;
+	float BiteDamage = 10.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Damage")
-	float LungeDamage = 20.f;
+	float LungeDamage = 20.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Damage")
-	float HitRadius = 100.f;
+	float HitRadius = 100.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Damage")
-	float HitForwardOffset = 100.f;
+	float HitForwardOffset = 100.0f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Damage", meta = (ClampMin = "0"))
-	float MaxHitHeightDifference = 50.f;
+	float MaxHitHeightDifference = 50.0f;
 
 	bool IsWithinHitHeight(const AActor* Target) const;
 	
@@ -55,10 +55,10 @@ public:
 	bool bLaunchInsteadOfRootMotion = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Lunge", meta = (EditCondition = "bLaunchInsteadOfRootMotion"))
-	float LungeLaunchSpeed = 1200.f;
+	float LungeLaunchSpeed = 1200.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Lunge", meta = (EditCondition = "bLaunchInsteadOfRootMotion"))
-	float LungeLaunchUpSpeed = 150.f;
+	float LungeLaunchUpSpeed = 150.0f;
 
 	float GetSurfaceDistanceTo(const AActor* Target) const;
 	bool IsTargetOnTop(const AActor* Target) const;
@@ -86,5 +86,5 @@ private:
 
 	bool bAttacking = false;
 	bool bHitApplied = false;
-	float CurrentDamage = 0.f;
+	float CurrentDamage = 0.0f;
 };
