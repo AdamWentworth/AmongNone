@@ -54,6 +54,11 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
 	int32 MaxSpawnAttempts = 10;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning|Debug")
+	bool bDrawSpawnRadii = true;
+	
+	virtual bool ShouldTickIfViewportsOnly() const override { return bDrawSpawnRadii; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -65,4 +70,6 @@ private:
 	TSubclassOf<AEnemyCharacter> PickVariant() const;
 
 	TArray<TWeakObjectPtr<AEnemyCharacter>> AliveEnemies;
+	
+	void DrawSpawnRadii() const;
 };

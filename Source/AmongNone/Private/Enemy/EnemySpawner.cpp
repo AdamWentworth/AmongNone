@@ -7,7 +7,8 @@
 #include "Engine/World.h"
 #include "NavigationSystem.h"
 #include "Kismet/GameplayStatics.h"
-
+#include "DrawDebugHelpers.h"
+#include "GameFramework/PlayerStart.h"
 
 // Sets default values
 AEnemySpawner::AEnemySpawner()
@@ -27,6 +28,39 @@ void AEnemySpawner::BeginPlay()
 void AEnemySpawner::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	
+	if (bDrawSpawnRadii)
+	{
+		DrawSpawnRadii();
+	}
+}
+
+void AEnemySpawner::DrawSpawnRadii() const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	// Player while playing, PlayerStart while editing.
+	const AActor* CenterActor = World->IsGameWorld()
+		? static_cast<const AActor*>(UGameplayStatics::GetPlayerPawn(this, 0))
+		: UGameplayStatics::GetActorOfClass(this, APlayerStart::StaticClass());
+
+	if (!CenterActor)
+	{
+		CenterActor = this;
+	}
+
+	// Draw near the floor.
+	FVector Center = CenterActor->GetActorLocation();
+	Center.Z -= CenterActor->GetSimpleCollisionHalfHeight() - 5.f;
+
+	DrawDebugCircle(World, Center, SpawnRadius, 64, FColor::Green, false, -1.0f, 0, 5.0f,
+		FVector::ForwardVector, FVector::RightVector, false);
+	DrawDebugCircle(World, Center, MinSpawnDistance, 64, FColor::Red, false, -10.f, 0, 5.0f,
+		FVector::ForwardVector, FVector::RightVector, false);
 }
 
 bool AEnemySpawner::FindSpawnPointOutOfView(float Radius, float MinDistance, int32 MaxAttempts, FVector& OutLocation)
