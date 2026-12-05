@@ -32,6 +32,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Self Destruct")
 	float GetTimeRemaining() const;
 
+	AEscapePod* GetEscapePod() const { return EscapePod; }
+	bool HasCountdownStarted() const { return bCountdownStarted; }
+	bool IsSelfDestructComplete() const { return bGameOver; }
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
