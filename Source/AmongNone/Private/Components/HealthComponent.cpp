@@ -32,7 +32,7 @@ void UHealthComponent::BeginPlay()
 	}
 
 	// ...
-	
+	OnHealthChanged.Broadcast(this, CurrentHealth, 0.0f);
 }
 
 
@@ -87,7 +87,15 @@ void UHealthComponent::HandleTakeAnyDamage(AActor* DamagedActor, float Damage, c
 void UHealthComponent::RegenerateHealth()
 {
 	RegenTimer = RegenHealthInterval;
+	
+	const float PreviousHealth = CurrentHealth;
 	CurrentHealth = FMath::Clamp(CurrentHealth + RecoveryHealth, 0.0f, MaxHealth * MaxRegenHealthPercent);
+	
+	if (CurrentHealth != PreviousHealth)
+	{
+		OnHealthChanged.Broadcast(this, CurrentHealth, 0.0f);
+	}
+	
 	ShowDebugHealth();
 }
 
