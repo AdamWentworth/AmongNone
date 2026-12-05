@@ -10,6 +10,7 @@ class USpringArmComponent;
 class UHealthComponent;
 class UInventoryComponent;
 class UShieldComponent;
+class USoundBase;
 struct FInputActionValue;
 
 UCLASS()
@@ -131,6 +132,12 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Cannon", meta = (ClampMin = "0", Units = "s"))
 	float CannonShotInterval = 0.16f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon|Audio")
+	TObjectPtr<USoundBase> CannonFireSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Cannon|Audio")
+	TObjectPtr<USoundBase> EmbermawHitSound;
 
 private:
 	void Move(const FInputActionValue& Value);
