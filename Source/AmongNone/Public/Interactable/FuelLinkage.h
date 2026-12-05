@@ -26,6 +26,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Fuel Linkage")
 	bool IsBroken() const { return bIsBroken; }
 
+	UItemDataAsset* GetRepairItem() const { return bRequiresWrench ? Wrench.Get() : nullptr; }
+
 	// Picks random breakdown times as fractions of the countdown length and starts their timers
 	UFUNCTION(BlueprintCallable, Category = "Fuel Linkage")
 	void StartBreakdowns(float TotalDuration);

@@ -24,6 +24,8 @@ public:
 
 	virtual void Interact(AActor* Interactor, UPrimitiveComponent* HitComponent) override;
 
+	bool HasItem(const UItemDataAsset* Item) const { return !bOpened && Item && PotionItem.Get() == Item; }
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

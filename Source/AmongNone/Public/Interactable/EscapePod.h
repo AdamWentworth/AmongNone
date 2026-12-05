@@ -44,6 +44,11 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Escape Pod")
 	bool IsReady() const { return IsRepaired() && IsFueled() && IsNavLinkWorking(); }
+
+	ASwitch* GetFuelSwitch() const { return FuelSwitch; }
+	AFuelLinkage* GetFuelLinkage() const { return FuelLinkage; }
+	AFuelLinkage* GetNavLink() const { return NavLink; }
+	UItemDataAsset* GetRepairItem() const { return Wrench; }
 	
 	// Picks random breakdown times as fractions of the countdown length and starts their timers
 	UFUNCTION(BlueprintCallable, Category = "Escape Pod")
