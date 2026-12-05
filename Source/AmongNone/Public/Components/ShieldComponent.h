@@ -6,6 +6,7 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnShieldHit, float, AbsorbedDamage, bool, bBroken);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnShieldRechargeStarted);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnShieldChanged);
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class AMONGNONE_API UShieldComponent : public UActorComponent
@@ -29,6 +30,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Shield")
 	bool IsRecharging() const { return bRecharging; }
+	
+	UPROPERTY(BlueprintAssignable, Category = "Shield")
+	FOnShieldChanged OnShieldChanged;
 
 	bool IsActive() const { return !bDisabled && MaxShield > 0.0f; }
 	float AbsorbDamage(float Damage);
