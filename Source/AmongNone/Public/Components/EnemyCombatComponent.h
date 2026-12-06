@@ -74,6 +74,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	void ApplyAttackHit();
 
+	FSimpleMulticastDelegate OnAttackStarted;
 	FOnEnemyAttackFinished OnAttackFinished;
 
 private:

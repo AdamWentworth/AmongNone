@@ -17,6 +17,7 @@
 #include "InputActionValue.h"
 #include "Interactable/Interactable.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "Weapon/CannonShotEffect.h"
 
 APlayerCharacter::APlayerCharacter()
@@ -364,9 +365,27 @@ void APlayerCharacter::FireCannon(const FVector& ViewLocation, const FVector& Vi
 		Effect->PlayShot(ShotEnd, Hit.bBlockingHit ? Hit.ImpactNormal : FVector::ZeroVector);
 	}
 
-	if (HasAuthority() && Hit.bBlockingHit && Hit.GetActor())
+	const bool bPlayLocalAudio = IsLocallyControlled();
+	if (bPlayLocalAudio && CannonFireSound)
 	{
-		UGameplayStatics::ApplyPointDamage(Hit.GetActor(), CannonDamage, ShotDirection, Hit, GetController(), this, nullptr);
+		UGameplayStatics::PlaySound2D(this, CannonFireSound, 1.0f, 1.0f, 0.0f, nullptr, this, false);
+	}
+
+	AActor* HitActor = Hit.GetActor();
+	if (HasAuthority() && Hit.bBlockingHit && HitActor)
+	{
+		const UHealthComponent* EnemyHealth = nullptr;
+		if (bPlayLocalAudio && EmbermawHitSound && HitActor->IsA<AEnemyCharacter>())
+		{
+			EnemyHealth = HitActor->FindComponentByClass<UHealthComponent>();
+		}
+
+		const float HealthBeforeHit = EnemyHealth ? EnemyHealth->GetHealth() : 0.0f;
+		UGameplayStatics::ApplyPointDamage(HitActor, CannonDamage, ShotDirection, Hit, GetController(), this, nullptr);
+		if (IsValid(EnemyHealth) && EnemyHealth->GetHealth() < HealthBeforeHit)
+		{
+			UGameplayStatics::PlaySound2D(this, EmbermawHitSound, 1.0f, 1.0f, 0.0f, nullptr, this, false);
+		}
 	}
 }
 
