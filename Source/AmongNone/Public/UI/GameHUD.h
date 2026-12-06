@@ -15,6 +15,7 @@ class APawn;
 class UHealthComponent;
 class UShieldComponent;
 class UProgressBar;
+class UTextBlock;
 
 UCLASS()
 class AMONGNONE_API UGameHUD : public UUserWidget
@@ -36,6 +37,9 @@ protected:
 	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UProgressBar> ShieldBar;
+	
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> HealthValue;
 	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UItemSlot> Slot0;

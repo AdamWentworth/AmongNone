@@ -7,6 +7,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/ItemSlot.h"
+#include "Components/TextBlock.h"
 
 namespace
 {
@@ -105,6 +106,12 @@ void UGameHUD::RefreshVitals()
     if (ShieldBar)
     {
         ShieldBar->SetPercent(ShieldPercent);
+    }
+    
+    if (HealthValue)
+    {
+        const int32 DisplayHealth = IsValid(HealthComponent) ? FMath::RoundToInt(HealthComponent->GetHealth()) : 0;
+        HealthValue->SetText(FText::AsNumber(DisplayHealth));
     }
 }
 
