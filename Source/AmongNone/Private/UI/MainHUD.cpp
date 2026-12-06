@@ -1,4 +1,4 @@
-#include "UI/GameHUD.h"
+#include "UI/MainHUD.h"
 
 #include "Components/HealthComponent.h"
 #include "Components/InventoryComponent.h"
@@ -22,7 +22,7 @@ namespace
     }
 }
 
-void UGameHUD::NativeConstruct()
+void UMainHUD::NativeConstruct()
 {
     Super::NativeConstruct();
 
@@ -30,14 +30,14 @@ void UGameHUD::NativeConstruct()
     if (PlayerController)
     {
         PlayerController->OnPossessedPawnChanged.AddUniqueDynamic(
-            this, &UGameHUD::BindToPawn);
+            this, &UMainHUD::BindToPawn);
 
         // Connect to the pawn the player already controls, if there is one.
         BindToPawn(nullptr, PlayerController->GetPawn());
     }
 }
 
-void UGameHUD::BindToPawn(APawn* OldPawn, APawn* NewPawn)
+void UMainHUD::BindToPawn(APawn* OldPawn, APawn* NewPawn)
 {
     // The HUD already stores the old component references.
     UnbindFromPawn();
@@ -52,22 +52,22 @@ void UGameHUD::BindToPawn(APawn* OldPawn, APawn* NewPawn)
     if (IsValid(InventoryComponent))
     {
         InventoryComponent->OnInventoryUpdated.AddUniqueDynamic(
-            this, &UGameHUD::RefreshSlotQuantities);
+            this, &UMainHUD::RefreshSlotQuantities);
     }
 
     if (IsValid(HealthComponent))
     {
         HealthComponent->OnHealthChanged.AddUniqueDynamic(
-            this, &UGameHUD::HandleHealthChanged);
+            this, &UMainHUD::HandleHealthChanged);
         
         HealthComponent->OnDeath.AddUniqueDynamic(
-            this, &UGameHUD::HandlePlayerDeath);
+            this, &UMainHUD::HandlePlayerDeath);
     }
 
     if (IsValid(ShieldComponent))
     {
         ShieldComponent->OnShieldChanged.AddUniqueDynamic(
-            this, &UGameHUD::RefreshVitals);
+            this, &UMainHUD::RefreshVitals);
     }
 
     // Draw immediately, before the player takes any damage or picks up an item.
@@ -75,14 +75,14 @@ void UGameHUD::BindToPawn(APawn* OldPawn, APawn* NewPawn)
     RefreshSlotQuantities();
 }
 
-void UGameHUD::HandleHealthChanged(
+void UMainHUD::HandleHealthChanged(
     UHealthComponent* Component, float Health, float HealthDeficit)
 {
     // The event supplies these arguments. RefreshVitals reads both components.
     RefreshVitals();
 }
 
-void UGameHUD::RefreshVitals()
+void UMainHUD::RefreshVitals()
 {
     float HealthPercent = 0.0f;
     if (IsValid(HealthComponent))
@@ -115,12 +115,12 @@ void UGameHUD::RefreshVitals()
     }
 }
 
-void UGameHUD::HandlePlayerDeath(UHealthComponent* HealthComp)
+void UMainHUD::HandlePlayerDeath(UHealthComponent* HealthComp)
 {
     ShowDeathScreen();
 }
 
-void UGameHUD::RefreshSlotQuantities() const
+void UMainHUD::RefreshSlotQuantities() const
 {
     if (Slot0)
     {
@@ -139,27 +139,27 @@ void UGameHUD::RefreshSlotQuantities() const
     }
 }
 
-void UGameHUD::UnbindFromPawn()
+void UMainHUD::UnbindFromPawn()
 {
     if (IsValid(InventoryComponent))
     {
         InventoryComponent->OnInventoryUpdated.RemoveDynamic(
-            this, &UGameHUD::RefreshSlotQuantities);
+            this, &UMainHUD::RefreshSlotQuantities);
     }
 
     if (IsValid(HealthComponent))
     {
         HealthComponent->OnHealthChanged.RemoveDynamic(
-            this, &UGameHUD::HandleHealthChanged);
+            this, &UMainHUD::HandleHealthChanged);
         
         HealthComponent->OnDeath.RemoveDynamic(
-            this, &UGameHUD::HandlePlayerDeath);
+            this, &UMainHUD::HandlePlayerDeath);
     }
 
     if (IsValid(ShieldComponent))
     {
         ShieldComponent->OnShieldChanged.RemoveDynamic(
-            this, &UGameHUD::RefreshVitals);
+            this, &UMainHUD::RefreshVitals);
     }
 
     InventoryComponent = nullptr;
@@ -167,12 +167,12 @@ void UGameHUD::UnbindFromPawn()
     ShieldComponent = nullptr;
 }
 
-void UGameHUD::NativeDestruct()
+void UMainHUD::NativeDestruct()
 {
     if (APlayerController* PlayerController = GetOwningPlayer())
     {
         PlayerController->OnPossessedPawnChanged.RemoveDynamic(
-            this, &UGameHUD::BindToPawn);
+            this, &UMainHUD::BindToPawn);
     }
 
     UnbindFromPawn();

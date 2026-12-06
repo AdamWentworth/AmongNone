@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-#include "GameHUD.generated.h"
+#include "MainHUD.generated.h"
 
 /**
  * 
@@ -18,7 +18,7 @@ class UProgressBar;
 class UTextBlock;
 
 UCLASS()
-class AMONGNONE_API UGameHUD : public UUserWidget
+class AMONGNONE_API UMainHUD : public UUserWidget
 {
 	GENERATED_BODY()
 	
@@ -46,6 +46,12 @@ protected:
 	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UItemSlot> Slot1;
+	
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UItemSlot> Slot2;
+	
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UItemSlot> Slot3;
 	
 private:
 	UPROPERTY()
