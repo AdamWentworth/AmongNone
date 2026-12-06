@@ -58,6 +58,9 @@ void UGameHUD::BindToPawn(APawn* OldPawn, APawn* NewPawn)
     {
         HealthComponent->OnHealthChanged.AddUniqueDynamic(
             this, &UGameHUD::HandleHealthChanged);
+        
+        HealthComponent->OnDeath.AddUniqueDynamic(
+            this, &UGameHUD::HandlePlayerDeath);
     }
 
     if (IsValid(ShieldComponent))
@@ -105,6 +108,11 @@ void UGameHUD::RefreshVitals()
     }
 }
 
+void UGameHUD::HandlePlayerDeath(UHealthComponent* HealthComp)
+{
+    ShowDeathScreen();
+}
+
 void UGameHUD::RefreshSlotQuantities() const
 {
     if (Slot0)
@@ -136,6 +144,9 @@ void UGameHUD::UnbindFromPawn()
     {
         HealthComponent->OnHealthChanged.RemoveDynamic(
             this, &UGameHUD::HandleHealthChanged);
+        
+        HealthComponent->OnDeath.RemoveDynamic(
+            this, &UGameHUD::HandlePlayerDeath);
     }
 
     if (IsValid(ShieldComponent))
