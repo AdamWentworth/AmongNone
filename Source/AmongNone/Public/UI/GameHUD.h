@@ -28,6 +28,9 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "UI")
 	void RefreshSlotQuantities() const;
 	
+	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
+	void ShowDeathScreen();
+	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UProgressBar> HealthBar;
 	
@@ -58,6 +61,9 @@ private:
 	
 	UFUNCTION()
 	void RefreshVitals();
+	
+	UFUNCTION()
+	void HandlePlayerDeath(UHealthComponent* HealthComp);
 	
 	void UnbindFromPawn();
 };
