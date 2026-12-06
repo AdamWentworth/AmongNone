@@ -5,9 +5,11 @@
 #include "EnemyCharacter.generated.h"
 
 class UAnimMontage;
+class UAudioComponent;
 class UBehaviorTree;
 class UEnemyCombatComponent;
 class UHealthComponent;
+class USoundBase;
 
 
 UCLASS()
@@ -55,6 +57,26 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Death")
 	float CorpseLifetime = 5.0f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Enemy|Audio")
+	TObjectPtr<USoundBase> PatrolSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Enemy|Audio")
+	TObjectPtr<USoundBase> PursuitSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Enemy|Audio")
+	TObjectPtr<USoundBase> AttackSound;
+
 private:
+	void SetPursuing(bool bNewPursuing);
+	void ScheduleCall(float MinDelay, float MaxDelay);
+	void PlayCall();
+	void PlayAttackVoice();
+
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> Voice;
+
+	FTimerHandle CallTimer;
+	double NextAttackVoiceTime = 0.0;
+	bool bPursuing = false;
 	bool bIsDead = false;
 };

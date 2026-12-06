@@ -143,6 +143,7 @@ bool UEnemyCombatComponent::PlayAttackMontage(UAnimMontage* Montage, float Damag
 	FOnMontageBlendingOutStarted BlendOutDelegate;
 	BlendOutDelegate.BindUObject(this, &UEnemyCombatComponent::HandleMontageBlendingOut);
 	Anim->Montage_SetBlendingOutDelegate(BlendOutDelegate, Montage);
+	OnAttackStarted.Broadcast();
 	return true;
 }
 
