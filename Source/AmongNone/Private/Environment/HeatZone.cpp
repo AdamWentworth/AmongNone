@@ -5,6 +5,7 @@
 
 #include "Character/PlayerCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/HealthComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/DamageType.h"
@@ -24,15 +25,22 @@ void AHeatZone::OnOverlapBegin_Implementation(UPrimitiveComponent* OverlappedCom
 	Super::OnOverlapBegin_Implementation(OverlappedComp, OtherActor, OtherComp, OtherBodyIndex, bFromSweep,
 	                                     SweepResult);
 	
-	// Only react to the capsule so the player's other components don't start or stop the timer
-	APlayerCharacter* Player = Cast<APlayerCharacter>(OtherActor);
-	if (!Player || OtherComp != Player->GetCapsuleComponent())
+	// Only react to a character's capsule so its other components don't count as extra overlaps,
+	// and only to characters that can actually take damage (the player and enemies)
+	ACharacter* Character = Cast<ACharacter>(OtherActor);
+	if (!Character || OtherComp != Character->GetCapsuleComponent()
+		|| !Character->FindComponentByClass<UHealthComponent>())
 	{
 		return;
 	}
 
-	OverlappingPlayer = Player;
-	GetWorldTimerManager().SetTimer(DamageTimerHandle, this, &AHeatZone::ApplyHeatDamage, DamageInterval, true);
+	OverlappingCharacters.AddUnique(Character);
+
+	// One shared damage timer for everyone inside
+	if (!GetWorldTimerManager().IsTimerActive(DamageTimerHandle))
+	{
+		GetWorldTimerManager().SetTimer(DamageTimerHandle, this, &AHeatZone::ApplyHeatDamage, DamageInterval, true);
+	}
 }
 
 void AHeatZone::OnOverlapEnd_Implementation(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
@@ -40,14 +48,22 @@ void AHeatZone::OnOverlapEnd_Implementation(UPrimitiveComponent* OverlappedComp,
 {
 	Super::OnOverlapEnd_Implementation(OverlappedComp, OtherActor, OtherComp, OtherBodyIndex);
 	
-	APlayerCharacter* Player = Cast<APlayerCharacter>(OtherActor);
-	if (!Player || OtherComp != Player->GetCapsuleComponent())
+	ACharacter* Character = Cast<ACharacter>(OtherActor);
+	if (!Character || OtherComp != Character->GetCapsuleComponent())
 	{
 		return;
 	}
 
-	OverlappingPlayer.Reset();
-	GetWorldTimerManager().ClearTimer(DamageTimerHandle);
+	OverlappingCharacters.RemoveAll([Character](const TWeakObjectPtr<ACharacter>& Entry)
+	{
+	   return Entry.Get() == Character;
+	});
+
+	// Nobody left inside, so no need to keep the timer running
+	if (OverlappingCharacters.IsEmpty())
+	{
+		GetWorldTimerManager().ClearTimer(DamageTimerHandle);
+	}
 }
 
 void AHeatZone::StartHeating()
@@ -81,17 +97,30 @@ void AHeatZone::RaiseTemperature()
 
 void AHeatZone::ApplyHeatDamage()
 {
-	// The player may have been destroyed while inside
-	if (!OverlappingPlayer.IsValid())
+	// Drop anyone who was destroyed while inside
+	OverlappingCharacters.RemoveAll([](const TWeakObjectPtr<ACharacter>& Entry)
+	{
+	   return !Entry.IsValid();
+	});
+
+	if (OverlappingCharacters.IsEmpty())
 	{
 		GetWorldTimerManager().ClearTimer(DamageTimerHandle);
 		return;
 	}
 
-	if (bShowDebugTemperature && GEngine)
+	// The temperature readout is for the player, not for enemies standing in the room
+	const bool bPlayerInside = OverlappingCharacters.ContainsByPredicate(
+	   [](const TWeakObjectPtr<ACharacter>& Entry)
+	   {
+		  const ACharacter* Character = Entry.Get();
+		  return Character && Character->IsPlayerControlled();
+	   });
+
+	if (bPlayerInside && bShowDebugTemperature && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), DamageInterval + 0.1f, FColor::Orange,
-			FString::Printf(TEXT("Temperature: %.0f C"), CurrentTemperature));
+		   FString::Printf(TEXT("Temperature: %.0f C"), CurrentTemperature));
 	}
 
 	if (!bHeatingActive || CurrentTemperature < DamageStartTemperature)
@@ -101,11 +130,19 @@ void AHeatZone::ApplyHeatDamage()
 
 	// More damage the hotter it gets
 	const float Damage = FMath::GetMappedRangeValueClamped(
-		FVector2D(DamageStartTemperature, MaxTemperature),
-		FVector2D(MinDamagePerTick, MaxDamagePerTick),
-		CurrentTemperature);
+	   FVector2D(DamageStartTemperature, MaxTemperature),
+	   FVector2D(MinDamagePerTick, MaxDamagePerTick),
+	   CurrentTemperature);
 
-	UGameplayStatics::ApplyDamage(OverlappingPlayer.Get(), Damage, nullptr, this, UDamageType::StaticClass());
+	// Work from a copy: a character dying here can end its overlap straight away and change the list
+	const TArray<TWeakObjectPtr<ACharacter>> Targets = OverlappingCharacters;
+	for (const TWeakObjectPtr<ACharacter>& Entry : Targets)
+	{
+		if (ACharacter* Character = Entry.Get())
+		{
+			UGameplayStatics::ApplyDamage(Character, Damage, nullptr, this, UDamageType::StaticClass());
+		}
+	}
 }
 
 // Called when the game starts or when spawned

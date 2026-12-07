@@ -6,7 +6,7 @@
 #include "OverlapZone.h"
 #include "HeatZone.generated.h"
 
-class APlayerCharacter;
+class ACharacter;
 
 UCLASS()
 class AMONGNONE_API AHeatZone : public AOverlapZone
@@ -42,7 +42,7 @@ private:
 	FTimerHandle HeatTimerHandle;
 	FTimerHandle DamageTimerHandle;
 
-	TWeakObjectPtr<APlayerCharacter> OverlappingPlayer;
+	TArray<TWeakObjectPtr<ACharacter>> OverlappingCharacters;
 
 	float CurrentTemperature = 0.0f;
 	bool bHeatingActive = false;
