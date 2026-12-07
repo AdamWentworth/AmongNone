@@ -172,16 +172,16 @@ void AEscapePod::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			(int32)GetUniqueID(), 0.0f, FColor::Cyan,
-			FString::Printf(TEXT("Pod fuel: time=%.1f/%.0f switch=%s linkage=%s flowing=%s"),
-				FuelTime, FuelTimeRequired,
-				FuelSwitch ? (FuelSwitch->IsActive() ? TEXT("ON") : TEXT("off")) : TEXT("NULL"),
-				FuelLinkage ? (FuelLinkage->IsBroken() ? TEXT("BROKEN") : TEXT("ok")) : TEXT("NULL"),
-				IsFuelFlowing() ? TEXT("yes") : TEXT("no")));
-	}
+	//if (GEngine)
+	//{
+	//	GEngine->AddOnScreenDebugMessage(
+	//		(int32)GetUniqueID(), 0.0f, FColor::Cyan,
+	//		FString::Printf(TEXT("Pod fuel: time=%.1f/%.0f switch=%s linkage=%s flowing=%s"),
+	//			FuelTime, FuelTimeRequired,
+	//			FuelSwitch ? (FuelSwitch->IsActive() ? TEXT("ON") : TEXT("off")) : TEXT("NULL"),
+	//			FuelLinkage ? (FuelLinkage->IsBroken() ? TEXT("BROKEN") : TEXT("ok")) : TEXT("NULL"),
+	//			IsFuelFlowing() ? TEXT("yes") : TEXT("no")));
+	//}
 	
 	if (bFullyFueled)
 	{
