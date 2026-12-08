@@ -25,19 +25,6 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	void FireCannon(const FVector& ViewLocation, const FVector& ViewDirection);
-	
-	// // Access gameplay components
-	// UFUNCTION(BlueprintPure, Category = "Components")
-	// UHealthComponent* GetHealthComponent() const
-	// {
-	// 	return HealthComponent;
-	// }
-	//
-	// UFUNCTION(BlueprintPure, Category = "Components")
-	// UInventoryComponent* GetInventoryComponent() const
-	// {
-	// 	return InventoryComponent;
-	// }
 
 protected:
 	virtual void BeginPlay() override;
@@ -51,13 +38,6 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UCameraComponent> FollowCamera;
-	
-	// // Gameplay components
-	// UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	// TObjectPtr<UHealthComponent> HealthComponent;
-	//
-	// UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	// TObjectPtr<UInventoryComponent> InventoryComponent;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> MoveAction;
