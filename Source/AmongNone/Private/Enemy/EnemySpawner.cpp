@@ -29,7 +29,7 @@ void AEnemySpawner::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	
-	if (bDrawSpawnRadii)
+	if (bDrawSpawnRadii && (!GetWorld()->IsGameWorld() || GAreScreenMessagesEnabled))
 	{
 		DrawSpawnRadii();
 	}
