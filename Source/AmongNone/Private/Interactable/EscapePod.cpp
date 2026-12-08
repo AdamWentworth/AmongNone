@@ -129,7 +129,7 @@ void AEscapePod::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 
 		if (IsFuelFlowing())
 		{
-			Status.Add(FString::Printf(TEXT("fuelling (%d%%)"), Percent));
+			Status.Add(FString::Printf(TEXT("fueling (%d%%)"), Percent));
 		}
 		else
 		{
@@ -155,11 +155,11 @@ void AEscapePod::BeginPlay()
 	
 	if (!FuelSwitch)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelSwitch assigned, it can never be fuelled"), *GetName());
+		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelSwitch assigned, it can never be fueled"), *GetName());
 	}
 	if (!FuelLinkage)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelLinkage assigned, it can never be fuelled"), *GetName());
+		UE_LOG(LogTemp, Warning, TEXT("%s has no FuelLinkage assigned, it can never be fueled"), *GetName());
 	}
 	if (!NavLink)
 	{
@@ -210,7 +210,7 @@ void AEscapePod::Tick(float DeltaTime)
 
 		if (GEngine)
 		{
-			GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Green, TEXT("Escape pod fully fuelled"));
+			GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Green, TEXT("Escape pod fully fueled"));
 		}
 	}
 }

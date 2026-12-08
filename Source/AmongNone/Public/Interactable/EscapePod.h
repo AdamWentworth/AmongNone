@@ -88,7 +88,7 @@ protected:
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Escape Pod Requirements")
 	TObjectPtr<AFuelLinkage> NavLink;
 
-	// Total seconds fuel has to flow before the pod stays fuelled for good
+	// Total seconds of fuel flow required to fill the pod
 	UPROPERTY(EditAnywhere, Category = "Escape Pod Requirements", meta = (ClampMin = "1"))
 	float FuelTimeRequired = 60.0f;
 	
