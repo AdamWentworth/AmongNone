@@ -36,11 +36,11 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USkeletalMeshComponent> Lid;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Potion")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crate", meta = (DisplayName = "Item"))
 	TObjectPtr<UItemDataAsset> PotionItem;
 	
 	// The crate gives its item once, then stays empty
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Potion")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Crate")
 	bool bOpened = false;
 
 public:

@@ -37,6 +37,7 @@ public:
 	bool IsDead() const { return CurrentHealth <= 0.0f; }
 
 	void SetDestroyOwnerOnDeath(bool bDestroy) { bDestroyOwnerOnDeath = bDestroy; }
+	void ShowDebugHealth() const;
 
 protected:
 	// Called when the game starts
@@ -62,12 +63,6 @@ protected:
 	
 	UPROPERTY(EditAnywhere, Category = "Health")
 	bool bRegenerateHealth = true;
-	
-	// Shows the owner's health on screen at the start and after every hit
-	UPROPERTY(EditAnywhere, Category = "Health|Debug")
-	bool bShowDebugHealth = true;
-
-	void ShowDebugHealth() const;
 	
 	UFUNCTION()
 	void HandleTakeAnyDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser);

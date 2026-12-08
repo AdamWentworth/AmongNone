@@ -38,7 +38,7 @@ void UHealthComponent::BeginPlay()
 
 void UHealthComponent::ShowDebugHealth() const
 {
-	if (!bShowDebugHealth || !GEngine)
+	if (!GAreScreenMessagesEnabled || !GEngine)
 	{
 		return;
 	}
