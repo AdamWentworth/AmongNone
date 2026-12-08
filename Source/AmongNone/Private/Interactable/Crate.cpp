@@ -54,16 +54,6 @@ void ACrate::Interact(AActor* Interactor, UPrimitiveComponent* HitComponent)
 
 	bOpened = true;
 	Open();
-
-	if (PotionItem)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Add potion from crate"));
-
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 1.0f, FColor::Green, TEXT("Got Potion"));
-		}
-	}
 }
 
 // Called when the game starts or when spawned
