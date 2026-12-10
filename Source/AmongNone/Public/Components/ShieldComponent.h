@@ -34,7 +34,6 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Shield")
 	FOnShieldChanged OnShieldChanged;
 
-	bool IsActive() const { return !bDisabled && MaxShield > 0.0f; }
 	float AbsorbDamage(float Damage);
 	void Disable();
 

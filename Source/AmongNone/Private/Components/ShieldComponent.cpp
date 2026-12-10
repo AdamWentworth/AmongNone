@@ -16,7 +16,7 @@ void UShieldComponent::BeginPlay()
 
 float UShieldComponent::AbsorbDamage(float Damage)
 {
-	if (!IsActive() || Damage <= 0.0f)
+	if (bDisabled || MaxShield <= 0.0f || Damage <= 0.0f)
 	{
 		return Damage;
 	}
