@@ -101,7 +101,7 @@ bool AEnemySpawner::FindSpawnPointOutOfView(float Radius, float MinDistance, int
 
 bool AEnemySpawner::TrySpawnEnemy()
 {
-	// Allow enemies to continue spawning once an enemy is dead.
+	// Allow enemies to continue spawning once an enemy is dead, since enemies persist for a few seconds after death.
 	AliveEnemies.RemoveAll([](const TWeakObjectPtr<AEnemyCharacter>& Enemy)
 	{
 		return !Enemy.IsValid() || Enemy->IsDead();
@@ -119,7 +119,7 @@ bool AEnemySpawner::TrySpawnEnemy()
 		return false;
 	}
 
-	// NavMesh points are at floor level, so raise the spawn by the capsule's half height
+	// Raise spawn by capsule's half height since NavMesh points are at floor level.
 	const UCapsuleComponent* Capsule = EnemyClass->GetDefaultObject<AEnemyCharacter>()->GetCapsuleComponent();
 	Location.Z += Capsule->GetUnscaledCapsuleHalfHeight() * Capsule->GetRelativeScale3D().Z + 2.f;
 
