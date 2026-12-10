@@ -28,6 +28,10 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "Self Destruct")
 	void StartCountdown();
+	
+	// Call when the player dies so the countdown can't resolve into a win afterwards
+	UFUNCTION(BlueprintCallable, Category = "Self Destruct")
+	void NotifyPlayerDied();
 
 	UFUNCTION(BlueprintPure, Category = "Self Destruct")
 	float GetTimeRemaining() const;
@@ -45,6 +49,9 @@ protected:
 	
 	// Called when the countdown hits zero: win if the pod is ready, otherwise lose
 	void OnSelfDestruct();
+	
+	// Shared by OnSelfDestruct and NotifyPlayerDied; shuts down heat, breakdowns, and the pod
+	void StopHazards();
 	
 	// Swaps the emissive slot to the on or off material
 	void UpdateVisual();

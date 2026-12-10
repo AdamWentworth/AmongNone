@@ -16,6 +16,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "Interactable/Interactable.h"
+#include "Interactable/Reactor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 #include "Weapon/CannonShotEffect.h"
@@ -191,6 +192,12 @@ void APlayerCharacter::HandleDeath(UHealthComponent* Component)
 	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
 	{
 		DisableInput(PlayerController);
+	}
+	
+	// Stop the reactor countdown so it can't resolve into a win after death
+	if (AReactor* Reactor = Cast<AReactor>(UGameplayStatics::GetActorOfClass(this, AReactor::StaticClass())))
+	{
+		Reactor->NotifyPlayerDied();
 	}
 }
 

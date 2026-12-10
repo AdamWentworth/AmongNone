@@ -89,6 +89,19 @@ void AReactor::StartCountdown()
 	OnCountdownStarted();
 }
 
+void AReactor::NotifyPlayerDied()
+{
+	if (bGameOver)
+	{
+		return;
+	}
+
+	// Marks the run as over so Interact and GetTimeRemaining stop responding
+	bGameOver = true;
+	GetWorldTimerManager().ClearTimer(SelfDestructTimer);
+	StopHazards();
+}
+
 float AReactor::GetTimeRemaining() const
 {
 	if (!bCountdownStarted || bGameOver)
@@ -101,27 +114,14 @@ float AReactor::GetTimeRemaining() const
 
 void AReactor::OnSelfDestruct()
 {
+	// Player already died, so don't resolve a win or loss
+	if (bGameOver)
+	{
+		return;
+	}
+	
 	bGameOver = true;
-	
-	if (HeatZone)
-	{
-		HeatZone->StopHeating();
-	}
-	
-	if (FuelLinkage)
-	{
-		FuelLinkage->StopBreakdowns();
-	}
-	
-	if (NavLink)
-	{
-		NavLink->StopBreakdowns();
-	}
-
-	if (EscapePod)
-	{
-		EscapePod->StopBreakdowns();
-	}
+	StopHazards();
 
 	if (EscapePod && EscapePod->IsReady())
 	{
@@ -138,6 +138,29 @@ void AReactor::OnSelfDestruct()
 			GEngine->AddOnScreenDebugMessage(-1, 10.0f, FColor::Red, TEXT("The station was destroyed..."));
 		}
 		OnPlayerLost();
+	}
+}
+
+void AReactor::StopHazards()
+{
+	if (HeatZone)
+	{
+		HeatZone->StopHeating();
+	}
+
+	if (FuelLinkage)
+	{
+		FuelLinkage->StopBreakdowns();
+	}
+
+	if (NavLink)
+	{
+		NavLink->StopBreakdowns();
+	}
+
+	if (EscapePod)
+	{
+		EscapePod->StopBreakdowns();
 	}
 }
 
