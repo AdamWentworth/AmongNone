@@ -85,6 +85,8 @@ void AReactor::StartCountdown()
 		GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red,
 			FString::Printf(TEXT("Reactor overloading! Self-destruct in %d:%02d"), TotalSeconds / 60, TotalSeconds % 60));
 	}
+	
+	OnCountdownStarted();
 }
 
 float AReactor::GetTimeRemaining() const

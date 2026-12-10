@@ -3,7 +3,7 @@
 
 #include "AI/EnemyAIController.h"
 
-#include "AI/NPCBlackboardKeys.h"
+#include "AI/EnemyBlackboardKeys.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Character/EnemyCharacter.h"
@@ -105,8 +105,8 @@ void AEnemyAIController::HandleSightSense(AActor* Actor, FAIStimulus Stimulus)
 	{
 		GetWorldTimerManager().ClearTimer(LoseTargetTimer);
 
-		BB->SetValueAsObject(NPCBBKeys::TargetActor, Player);
-		BB->SetValueAsVector(NPCBBKeys::LastKnownLocation, Stimulus.StimulusLocation);
+		BB->SetValueAsObject(EnemyBlackboardKeys::TargetActor, Player);
+		BB->SetValueAsVector(EnemyBlackboardKeys::LastKnownLocation, Stimulus.StimulusLocation);
 
 		if (Enemy)
 		{
@@ -115,7 +115,7 @@ void AEnemyAIController::HandleSightSense(AActor* Actor, FAIStimulus Stimulus)
 	}
 	else
 	{
-		BB->SetValueAsVector(NPCBBKeys::LastKnownLocation, Stimulus.StimulusLocation);
+		BB->SetValueAsVector(EnemyBlackboardKeys::LastKnownLocation, Stimulus.StimulusLocation);
 
 		GetWorldTimerManager().SetTimer(LoseTargetTimer, this, &AEnemyAIController::LoseTarget, LoseTargetDelay, false);
 	}
@@ -125,11 +125,11 @@ void AEnemyAIController::LoseTarget()
 {
 	if (UBlackboardComponent* BB = GetBlackboardComponent())
 	{
-		if (const AActor* Target = Cast<AActor>(BB->GetValueAsObject(NPCBBKeys::TargetActor)))
+		if (const AActor* Target = Cast<AActor>(BB->GetValueAsObject(EnemyBlackboardKeys::TargetActor)))
 		{
-			BB->SetValueAsVector(NPCBBKeys::LastKnownLocation, Target->GetActorLocation());
+			BB->SetValueAsVector(EnemyBlackboardKeys::LastKnownLocation, Target->GetActorLocation());
 		}
-		BB->ClearValue(NPCBBKeys::TargetActor);
+		BB->ClearValue(EnemyBlackboardKeys::TargetActor);
 	}
 
 	if (AEnemyCharacter* Enemy = Cast<AEnemyCharacter>(GetPawn()))
