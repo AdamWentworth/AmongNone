@@ -55,6 +55,9 @@ protected:
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Self Destruct")
 	void OnPlayerLost();
+	
+	UFUNCTION(BlueprintImplementableEvent, Category = "Self Destruct")
+	void OnCountdownStarted();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> BaseMesh;
