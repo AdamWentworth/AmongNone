@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-namespace NPCBBKeys
+namespace EnemyBlackboardKeys
 {
 	inline constexpr const TCHAR* TargetActor = TEXT("TargetActor");
 	inline constexpr const TCHAR* LastKnownLocation = TEXT("LastKnownLocation");

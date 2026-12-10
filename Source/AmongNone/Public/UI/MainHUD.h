@@ -44,15 +44,6 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UItemSlot> Slot0;
 	
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UItemSlot> Slot1;
-	
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UItemSlot> Slot2;
-	
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UItemSlot> Slot3;
-	
 private:
 	UPROPERTY()
 	TObjectPtr<UHealthComponent> HealthComponent;
