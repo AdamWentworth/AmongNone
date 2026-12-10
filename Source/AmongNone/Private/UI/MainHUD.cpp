@@ -129,14 +129,6 @@ void UMainHUD::RefreshSlotQuantities() const
             : 0;
         Slot0->SetupSlot(Slot0->Item, Count);
     }
-
-    if (Slot1)
-    {
-        const int32 Count = IsValid(InventoryComponent)
-            ? InventoryComponent->GetQuantity(Slot1->Item)
-            : 0;
-        Slot1->SetupSlot(Slot1->Item, Count);
-    }
 }
 
 void UMainHUD::UnbindFromPawn()
