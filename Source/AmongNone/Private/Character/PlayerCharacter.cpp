@@ -55,7 +55,7 @@ void APlayerCharacter::BeginPlay()
 	Super::BeginPlay();
 
 	NormalWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
-	HealthComponent->OnHealthChanged.AddDynamic(this, &APlayerCharacter::OnHealthChanged);
+	HealthComponent->OnDeath.AddDynamic(this, &APlayerCharacter::HandleDeath);
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -169,13 +169,8 @@ void APlayerCharacter::Landed(const FHitResult& Hit)
 	}
 }
 
-void APlayerCharacter::OnHealthChanged(UHealthComponent* Component, float Health, float Damage)
+void APlayerCharacter::HandleDeath(UHealthComponent* Component)
 {
-	if (Health > 0.0f || bIsDead)
-	{
-		return;
-	}
-
 	bIsDead = true;
 	StopJumping();
 	StopMoving();

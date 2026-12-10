@@ -133,7 +133,7 @@ private:
 	void StopAiming();
 
 	UFUNCTION()
-	void OnHealthChanged(UHealthComponent* Component, float Health, float Damage);
+	void HandleDeath(UHealthComponent* Component);
 
 	bool bIsAiming = false;
 	bool bWantsToSprint = false;
